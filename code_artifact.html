@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مختبر الرقم الهيدروجيني – اكتشف الأحماض والقواعد</title>
+    <!-- تحميل خط Cairo العربي الحديث -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- تحميل Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل مكتبة Three.js للرسومات ثلاثية الأبعاد -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #060b19;
+            --panel-bg: rgba(13, 22, 42, 0.86);
+            --border-glow: rgba(56, 189, 248, 0.25);
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: radial-gradient(circle at 20% 10%, #0f1f44 0%, #060b19 55%, #03060f 100%);
+            color: #f1f5f9;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* شبكة خلفية مستقبلية خفيفة */
+        .cyber-grid {
+            background-image:
+                linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+            background-size: 36px 36px;
+        }
+
+        /* لوحات زجاجية احترافية */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--border-glow);
+            box-shadow: 0 12px 35px -8px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        /* شريط طيف الرقم الهيدروجيني من 0 إلى 14 */
+        .ph-spectrum-bar {
+            background: linear-gradient(
+                to left,
+                #d90429 0%,     /* 0 */
+                #ef233c 7.1%,   /* 1 */
+                #f77f00 14.2%,  /* 2 */
+                #fcbf49 21.4%,  /* 3 */
+                #eae2b7 28.5%,  /* 4 */
+                #d9ed92 35.7%,  /* 5 */
+                #99d98c 42.8%,  /* 6 */
+                #2ec4b6 50%,    /* 7 متعادل */
+                #00b4d8 57.1%,  /* 8 */
+                #0077b6 64.2%,  /* 9 */
+                #3a0ca3 71.4%,  /* 10 */
+                #560bad 78.5%,  /* 11 */
+                #7209b7 85.7%,  /* 12 */
+                #480ca8 92.8%,  /* 13 */
+                #3c096c 100%    /* 14 */
+            );
+        }
+
+        /* شريط تمرير أنيق لقائمة المواد */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.35);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.65);
+        }
+
+        .btn-interactive {
+            transition: transform 0.16s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .btn-interactive:hover:not(:disabled) {
+            transform: translateY(-1px);
+        }
+        .btn-interactive:active:not(:disabled) {
+            transform: translateY(0px) scale(0.98);
+        }
+
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 330px;
+            touch-action: none;
+            cursor: grab;
+        }
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="cyber-grid selection:bg-cyan-500/30 selection:text-cyan-200">
+
+    <!-- الشريط العلوي للمختبر -->
+    <header class="sticky top-0 z-30 glass-panel border-b border-cyan-500/25 px-3 sm:px-6 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- العنوان والشعار -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 text-2xl shrink-0">
+                    ⚗️
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-xl font-black tracking-tight bg-gradient-to-l from-cyan-300 via-white to-sky-300 bg-clip-text text-transparent">
+                        مختبر الرقم الهيدروجيني – اكتشف الأحماض والقواعد
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-slate-400">
+                        بيئة محاكاة كيميائية ثلاثية الأبعاد • 36 مادة ومركباً في 6 مجموعات علمية
+                    </p>
+                </div>
+            </div>
+
+            <!-- أزرار الأوضاع والصوت -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <!-- زر التبديل بين وضع المختبر ووضع التحديات -->
+                <button
+                    type="button"
+                    id="btn-mode-lab"
+                    onclick="switchAppMode('lab')"
+                    class="btn-interactive px-3.5 py-2 rounded-xl text-xs font-extrabold bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/25 cursor-pointer"
+                >
+                    🔬 المختبر التفاعلي
+                </button>
+                <button
+                    type="button"
+                    id="btn-mode-quiz"
+                    onclick="switchAppMode('quiz')"
+                    class="btn-interactive px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-amber-500/40 flex items-center gap-1.5 cursor-pointer"
+                >
+                    <span>🏆 وضع التحديات</span>
+                    <span id="header-score-badge" class="bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-full text-[11px]">0 / 50</span>
+                </button>
+
+                <!-- زر تفعيل/كتم المؤثرات الصوتية -->
+                <button
+                    type="button"
+                    id="btn-sound-toggle"
+                    onclick="toggleSound()"
+                    title="تفعيل أو كتم المؤثرات الصوتية"
+                    class="btn-interactive px-3 py-2 rounded-xl text-xs font-bold bg-slate-800/90 hover:bg-slate-700 border border-slate-600/80 text-slate-200 flex items-center gap-1.5 cursor-pointer"
+                >
+                    <span id="sound-icon">🔊</span>
+                    <span id="sound-label" class="hidden sm:inline">الصوت مفعل</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- تنبيه السلامة الافتراضية والدقة العلمية -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-3">
+        <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200/95">
+            <div class="flex items-center gap-2">
+                <span class="text-base shrink-0">🛡️</span>
+                <span>
+                    <strong>تنبيه سلامة وعلم:</strong> هذه تجربة محاكاة افتراضية آمنة بالكامل؛ لا تخلط أي مواد كيميائية حقيقية. قيم pH المعروضة تقريبية وتعتمد على التركيز ودرجة الحرارة.
+                </span>
+            </div>
+            <span class="text-[11px] bg-slate-900/75 text-cyan-300 px-2.5 py-1 rounded-lg border border-cyan-500/25 shrink-0">
+                الظروف القياسية: 25°C (أو 37°C للسوائل الحيوية)
+            </span>
+        </div>
+    </div>
+
+    <!-- المحتوى الرئيسي: وضع المختبر التفاعلي -->
+    <main id="lab-view" class="max-w-7xl mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+        <!-- العمود الأيمن: مكتبة الـ 36 مادة والمجموعات الست (4 أعمدة على الشاشات الكبيرة) -->
+        <section class="lg:col-span-4 flex flex-col gap-3 order-2 lg:order-1 relative z-20">
+            <div class="glass-panel rounded-2xl p-4 flex flex-col h-full">
+                <!-- عنوان المكتبة وعداد المواد -->
+                <div class="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-slate-700/70">
+                    <h2 class="text-sm sm:text-base font-extrabold text-cyan-300 flex items-center gap-2">
+                        <span>📚</span> مكتبة المواد الكيميائية
+                    </h2>
+                    <span id="materials-count-badge" class="text-[11px] font-bold bg-cyan-500/15 text-cyan-300 px-2.5 py-0.5 rounded-full border border-cyan-500/30">
+                        36 مادة
+                    </span>
+                </div>
+
+                <!-- خانة البحث الفوري -->
+                <div class="relative mb-2.5">
+                    <input
+                        id="search-input"
+                        type="text"
+                        oninput="handleSearchInput(this.value)"
+                        placeholder="ابحث بالاسم، الصيغة (مثل HCl أو NaCl)، أو التصنيف..."
+                        class="w-full bg-slate-950/90 border border-slate-700 focus:border-cyan-400 rounded-xl py-2 pr-9 pl-8 text-xs text-slate-100 placeholder-slate-500 outline-none transition"
+                    />
+                    <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">🔍</span>
+                    <button
+                        type="button"
+                        id="btn-clear-search"
+                        onclick="clearSearch()"
+                        class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white px-1 cursor-pointer"
+                        title="مسح البحث"
+                    >✕</button>
+                </div>
+
+                <!-- قائمة التصفية حسب المجموعات الست -->
+                <div class="mb-2.5">
+                    <div class="text-[11px] font-bold text-slate-400 mb-1.5">تصفية حسب المجموعة العلمية:</div>
+                    <div id="group-filters" class="flex flex-wrap gap-1.5">
+                        <!-- يتم توليد أزرار المجموعات عبر JavaScript -->
+                    </div>
+                </div>
+
+                <!-- أزرار التنقل السريع (السابق / التالي) -->
+                <div class="flex items-center justify-between gap-2 mb-2.5 bg-slate-950/70 p-1.5 rounded-xl border border-slate-800">
+                    <button
+                        type="button"
+                        onclick="navigateMaterial(-1)"
+                        class="btn-interactive flex-1 py-1.5 px-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] font-bold text-slate-200 flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                        <span>➡️</span> المادة السابقة
+                    </button>
+                    <span id="material-index-indicator" class="text-[11px] font-mono text-cyan-300 px-2">1 / 36</span>
+                    <button
+                        type="button"
+                        onclick="navigateMaterial(1)"
+                        class="btn-interactive flex-1 py-1.5 px-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] font-bold text-slate-200 flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                        المادة التالية <span>⬅️</span>
+                    </button>
+                </div>
+
+                <!-- قائمة المواد المفلترة -->
+                <div id="materials-list" class="flex flex-col gap-2 max-h-[390px] lg:max-h-[440px] overflow-y-auto pl-1">
+                    <!-- يتم توليد بطاقات المواد الـ 36 هنا -->
+                </div>
+            </div>
+        </section>
+
+        <!-- العمود الأوسط: منصة المختبر ثلاثية الأبعاد + أدوات التفاعل (4 أعمدة على الشاشات الكبيرة) -->
+        <section class="lg:col-span-4 flex flex-col gap-3 order-1 lg:order-2 relative z-10">
+            <div class="glass-panel rounded-2xl p-3 flex flex-col flex-1 border-cyan-500/30">
+                <!-- شريط علوي داخل منصة العرض -->
+                <div class="flex items-center justify-between gap-2 mb-2 z-10">
+                    <div class="flex items-center gap-2 bg-slate-950/85 border border-cyan-500/35 px-3 py-1.5 rounded-xl min-w-0">
+                        <span id="stage-dot" class="w-2.5 h-2.5 rounded-full bg-teal-400 shrink-0"></span>
+                        <span id="stage-material-title" class="text-xs font-extrabold text-white truncate">الماء النقي</span>
+                    </div>
+                    <span id="stage-indicator-badge" class="text-[11px] font-bold bg-slate-950/85 border border-slate-700 text-slate-300 px-2.5 py-1.5 rounded-xl shrink-0">
+                        الكاشف: غير مضاف
+                    </span>
+                </div>
+
+                <!-- تنبيه خاص للمواد الصلبة قبل الإذابة -->
+                <div id="solid-dissolve-banner" class="hidden mb-2 bg-purple-500/15 border border-purple-400/40 rounded-xl p-2.5 flex flex-col gap-2 z-10">
+                    <div class="flex items-start gap-2 text-xs text-purple-200">
+                        <span class="text-base shrink-0">🧊</span>
+                        <span>
+                            <strong>مادة صلبة نقية:</strong> لا تمتلك المادة الصلبة قيمة pH مباشرة. أذبها أولاً في الماء المقطر عند <span dir="ltr">25°C</span> لتكوين محلول مائي قابل للقياس.
+                        </span>
+                    </div>
+                    <button
+                        type="button"
+                        id="btn-dissolve-solid"
+                        onclick="dissolveCurrentSolid()"
+                        class="btn-interactive w-full py-2 px-3 rounded-xl bg-gradient-to-l from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white font-extrabold text-xs shadow-lg shadow-purple-500/25 flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                        <span>💧</span> إذابة في الماء المقطر (25°C) لتكوين محلول
+                    </button>
+                </div>
+
+                <!-- حاوية المشهد ثلاثي الأبعاد -->
+                <div id="canvas-container" class="flex-1 rounded-xl overflow-hidden bg-slate-950/60 border border-slate-800/80">
+                    <canvas id="lab-canvas"></canvas>
+                    <!-- تلميح التحكم بالماوس/اللمس -->
+                    <div class="pointer-events-none absolute bottom-2 right-2 bg-slate-950/75 backdrop-blur-sm border border-slate-700/70 px-2.5 py-1 rounded-lg text-[10px] text-slate-300">
+                        🖱️ اسحب لتدوير الكأس • عجلة الفأرة للتقريب
+                    </div>
+                </div>
+
+                <!-- أزرار التجربة الكيميائية التفاعلية -->
+                <div class="mt-2.5 grid grid-cols-2 gap-2 relative z-20">
+                    <button
+                        type="button"
+                        id="btn-add-indicator"
+                        onclick="addUniversalIndicator()"
+                        class="btn-interactive py-2.5 px-2 rounded-xl bg-gradient-to-l from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 font-extrabold text-xs shadow-md shadow-emerald-500/20 flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                        <span>🧪</span> إضافة الدليل العام
+                    </button>
+
+                    <button
+                        type="button"
+                        id="btn-reset-lab"
+                        onclick="resetCurrentExperiment()"
+                        class="btn-interactive py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                        <span>🔄</span> إعادة التجربة
+                    </button>
+
+                    <button
+                        type="button"
+                        id="btn-litmus-red"
+                        onclick="dipLitmusPaper('red')"
+                        class="btn-interactive py-2.5 px-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-500/50 disabled:opacity-45 disabled:cursor-not-allowed text-rose-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                        <span class="w-4 h-2 rounded-sm bg-rose-500 inline-block"></span>
+                        <span>تباع الشمس الحمراء</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        id="btn-litmus-blue"
+                        onclick="dipLitmusPaper('blue')"
+                        class="btn-interactive py-2.5 px-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/35 border border-blue-500/50 disabled:opacity-45 disabled:cursor-not-allowed text-blue-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                        <span class="w-4 h-2 rounded-sm bg-blue-500 inline-block"></span>
+                        <span>تباع الشمس الزرقاء</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- العمود الأيسر: البطاقة العلمية الكاملة ومقياس pH (4 أعمدة على الشاشات الكبيرة) -->
+        <section class="lg:col-span-4 flex flex-col gap-3 order-3 relative z-10">
+            <!-- بطاقة الهوية الكيميائية للمادة المختارة -->
+            <div class="glass-panel rounded-2xl p-4">
+                <div class="flex items-start justify-between gap-2 mb-3">
+                    <div>
+                        <span id="card-group-badge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 mb-1.5">
+                            المجموعة 1: محاليل منزلية وغذائية
+                        </span>
+                        <h2 id="card-material-name" class="text-lg font-black text-white leading-snug">
+                            الماء النقي
+                        </h2>
+                    </div>
+                    <div class="text-left shrink-0 bg-slate-950/90 border border-slate-700/90 px-3 py-1.5 rounded-xl">
+                        <div class="text-[10px] text-slate-400">الصيغة الكيميائية</div>
+                        <div id="card-formula" dir="ltr" class="text-sm font-mono font-extrabold text-cyan-300">
+                            H₂O(l)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- الظروف القياسية (التركيز ودرجة الحرارة) -->
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                    <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-2.5">
+                        <div class="text-[11px] text-slate-400">التركيز / الحالة</div>
+                        <div id="card-concentration" class="text-xs font-extrabold text-slate-100 mt-0.5">
+                            نقي (100%)
+                        </div>
+                    </div>
+                    <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-2.5">
+                        <div class="text-[11px] text-slate-400">درجة الحرارة القياسية</div>
+                        <div id="card-temperature" dir="ltr" class="text-xs font-mono font-extrabold text-slate-100 mt-0.5 text-right">
+                            25°C
+                        </div>
+                    </div>
+                </div>
+
+                <!-- تصنيف الوسط الكيميائي + اللون المتوقع مع الدليل العام -->
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-2.5">
+                        <div class="text-[11px] text-slate-400 mb-1">التصنيف الكيميائي</div>
+                        <span id="card-classification-badge" class="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-1 rounded-lg bg-teal-500/20 text-teal-300 border border-teal-500/40">
+                            ⚖️ متعادل
+                        </span>
+                    </div>
+                    <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-2.5">
+                        <div class="text-[11px] text-slate-400 mb-1">لون الدليل العام المتوقع</div>
+                        <div class="flex items-center gap-2">
+                            <span id="card-indicator-swatch" class="w-4 h-4 rounded-md border border-white/30 shrink-0" style="background-color: #2ec4b6;"></span>
+                            <span id="card-indicator-color-name" class="text-xs font-bold text-slate-200 truncate">أخضر مزرق</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- بطاقة مقياس الرقم الهيدروجيني المتحرك (0 - 14) -->
+            <div class="glass-panel rounded-2xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-extrabold text-slate-200">مقياس الرقم الهيدروجيني (pH)</span>
+                    <div class="flex items-baseline gap-1.5">
+                        <span class="text-[11px] text-slate-400">القيمة التقريبية:</span>
+                        <span id="ph-numeric-display" dir="ltr" class="text-xl font-black font-mono text-teal-300">
+                            7.0
+                        </span>
+                    </div>
+                </div>
+
+                <!-- شريط الطيف والمؤشر المتحرك -->
+                <div class="relative pt-6 pb-2">
+                    <!-- المؤشر المتحرك -->
+                    <div
+                        id="ph-pointer"
+                        class="absolute top-0 -translate-x-1/2 transition-all duration-500 ease-out flex flex-col items-center"
+                        style="right: 50%;"
+                    >
+                        <span id="ph-pointer-label" dir="ltr" class="bg-white text-slate-950 font-mono font-black text-[11px] px-1.5 py-0.5 rounded shadow">
+                            7.0
+                        </span>
+                        <span class="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[7px] border-t-white"></span>
+                    </div>
+
+                    <!-- الشريط الملون -->
+                    <div class="h-4 w-full rounded-full ph-spectrum-bar border border-white/20 shadow-inner"></div>
+
+                    <!-- الأرقام من 0 إلى 14 -->
+                    <div class="flex justify-between text-[10px] font-mono text-slate-400 mt-1.5 px-0.5">
+                        <span>0</span>
+                        <span>2</span>
+                        <span>4</span>
+                        <span>6</span>
+                        <span class="text-teal-300 font-bold">7</span>
+                        <span>8</span>
+                        <span>10</span>
+                        <span>12</span>
+                        <span>14</span>
+                    </div>
+                </div>
+
+                <!-- نتيجة ورق تباع الشمس -->
+                <div id="litmus-result-box" class="mt-2 bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-300 flex items-center gap-2">
+                    <span>📄</span>
+                    <span id="litmus-result-text">اختبر المحلول بورقة تباع الشمس الحمراء أو الزرقاء لملاحظة تغير اللون.</span>
+                </div>
+            </div>
+
+            <!-- بطاقة التفسير العلمي والخصائص الأيونية -->
+            <div class="glass-panel rounded-2xl p-4 flex-1">
+                <h3 class="text-xs font-extrabold text-cyan-300 flex items-center gap-1.5 mb-2">
+                    <span>🧠</span> التفسير العلمي الكيميائي
+                </h3>
+                <p id="card-explanation" class="text-xs sm:text-[13px] leading-relaxed text-slate-200 mb-3">
+                    يتأين الماء النقي ذاتياً بشكل طفيف جداً لإنتاج تراكيز متساوية تماماً من أيونات الهيدرونيوم [H₃O⁺] وأيونات الهيدروكسيد [OH⁻] تساوي 1.0 × 10⁻⁷ M عند 25°C، مما يجعله متعادلاً تماماً (pH = 7.0).
+                </p>
+                <div id="card-special-note" class="bg-cyan-500/10 border border-cyan-500/25 rounded-xl p-2.5 text-[11px] text-cyan-200 leading-relaxed">
+                    💡 <strong>ملاحظة كيميائية:</strong> يعد الماء النقي المرجع القياسي لمقياس الرقم الهيدروجيني عند درجة حرارة 25°C.
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- وضع التحديات التفاعلية (5 أسئلة علمية) -->
+    <section id="quiz-view" class="hidden max-w-4xl mx-auto px-3 sm:px-6 py-6">
+        <div class="glass-panel rounded-3xl p-5 sm:p-8 border-amber-500/30">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-slate-700/70">
+                <div>
+                    <span class="text-xs font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-3 py-1 rounded-full">
+                        تحدي الكيميائي الذكي • 5 أسئلة
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-black text-white mt-2">
+                        اختبر فهمك للأحماض والقواعد والأملاح والمحاليل
+                    </h2>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="bg-slate-950/90 border border-amber-500/40 px-4 py-2 rounded-2xl text-center">
+                        <div class="text-[11px] text-slate-400">نقاطك الحالية</div>
+                        <div id="quiz-score-display" class="text-lg font-black text-amber-300">0 / 50</div>
+                    </div>
+                    <button
+                        type="button"
+                        onclick="switchAppMode('lab')"
+                        class="btn-interactive px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 cursor-pointer"
+                    >
+                        العودة للمختبر 🔬
+                    </button>
+                </div>
+            </div>
+
+            <!-- حاوية السؤال الحالي -->
+            <div id="quiz-question-container">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                    <span id="quiz-progress-text">السؤال 1 من 5</span>
+                    <span id="quiz-topic-tag" class="text-cyan-300 font-bold">الأحماض والقواعد</span>
+                </div>
+
+                <!-- شريط التقدم -->
+                <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden mb-5">
+                    <div id="quiz-progress-bar" class="h-full bg-gradient-to-l from-amber-400 to-cyan-400 transition-all duration-300" style="width: 20%;"></div>
+                </div>
+
+                <h3 id="quiz-question-text" class="text-base sm:text-lg font-extrabold text-white leading-relaxed mb-5">
+                    ...
+                </h3>
+
+                <!-- الخيارات -->
+                <div id="quiz-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                    <!-- يتم توليد الخيارات عبر JS -->
+                </div>
+
+                <!-- التغذية الراجعة العلمية -->
+                <div id="quiz-feedback-box" class="hidden rounded-2xl p-4 mb-5 text-xs sm:text-sm leading-relaxed border">
+                </div>
+
+                <div class="flex justify-end">
+                    <button
+                        type="button"
+                        id="btn-next-question"
+                        onclick="nextQuizQuestion()"
+                        class="hidden btn-interactive px-6 py-2.5 rounded-xl bg-gradient-to-l from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-black text-xs sm:text-sm shadow-lg cursor-pointer"
+                    >
+                        السؤال التالي ⬅️
+                    </button>
+                </div>
+            </div>
+
+            <!-- شاشة النتيجة النهائية للتحدي -->
+            <div id="quiz-result-container" class="hidden text-center py-6">
+                <div class="text-5xl mb-3" id="quiz-final-emoji">🏅</div>
+                <h3 class="text-2xl font-black text-white mb-2" id="quiz-final-title">أحسنت يا كيميائي المستقبل!</h3>
+                <p class="text-sm text-slate-300 max-w-lg mx-auto mb-5" id="quiz-final-summary"></p>
+                <div class="inline-block bg-slate-950/90 border border-amber-500/40 px-6 py-3 rounded-2xl mb-6">
+                    <span class="text-xs text-slate-400 block">النتيجة النهائية</span>
+                    <span id="quiz-final-score" class="text-3xl font-black text-amber-300">50 / 50</span>
+                </div>
+                <div class="flex justify-center gap-3 flex-wrap">
+                    <button
+                        type="button"
+                        onclick="restartQuiz()"
+                        class="btn-interactive px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer"
+                    >
+                        🔄 إعادة التحدي
+                    </button>
+                    <button
+                        type="button"
+                        onclick="switchAppMode('lab')"
+                        class="btn-interactive px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer"
+                    >
+                        🔬 العودة لاستكشاف المواد الـ 36
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // =========================================================================
+        // 1. قاعدة البيانات العلمية المتكاملة (36 مادة ومركباً موزعة على 6 مجموعات)
+        // =========================================================================
+        const MATERIAL_GROUPS = [
+            { id: 'all', title: 'الكل (36)', icon: '🧪' },
+            { id: 'household', title: '1. منزلية وغذائية (6)', icon: '🏠' },
+            { id: 'pure_acids', title: '2. أحماض نقية (6)', icon: '🔴' },
+            { id: 'pure_bases', title: '3. قواعد نقية (6)', icon: '🔵' },
+            { id: 'salts', title: '4. محاليل أملاح (6)', icon: '🧂' },
+            { id: 'solids', title: '5. مواد صلبة للإذابة (6)', icon: '🧊' },
+            { id: 'bio_env', title: '6. حيوية وبيئية (6)', icon: '🌿' }
+        ];
+
+        const CHEMICAL_MATERIALS = [
+            // -----------------------------------------------------------------
+            // المجموعة 1: محاليل منزلية وغذائية شائعة (6 مواد)
+            // -----------------------------------------------------------------
+            {
+                id: 'lemon_juice',
+                group: 'household',
+                groupName: 'المجموعة 1: محاليل منزلية وغذائية',
+                name: 'عصير الليمون الطبيعي',
+                formula: 'خليط طبيعي (غني بحمض الستريك C₆H₈O₇)',
+                concentration: 'محلول طبيعي (~5% حمض الستريك)',
+                temperature: '25°C',
+                ph: 2.2,
+                classification: 'acid',
+                classLabel: 'حمضي',
+                isSolid: false,
+                naturalColor: 0xfef08a,
+                indicatorColor: 0xf97316,
+                indicatorHex: '#f97316',
+                indicatorColorName: 'برتقالي محمر',
+                explanation: 'يحتوي عصير الليمون على نسبة مرتفعة من حمض الستريك وحمض الأسكوربيك (فيتامين C)، اللذين يتأينان جزئياً في الماء رافعين تركيز أيونات الهيدرونيوم [H₃O⁺]، مما يمنحه مذاقاً لاذعاً ورقم pH منخفضاً.',
+                specialNote: 'مادة غذائية طبيعية وليست مركباً نقياً؛ تختلف قيمة pH قليلاً حسب نوع الثمرة ونضجها.'
+            },
+            {
+                id: 'vinegar',
+                group: 'household',
+                groupName: 'المجموعة 1: محاليل منزلية وغذائية',
+                name: 'الخل المنزلي الأبيض',
+                formula: 'محلول مائي لحمض الأسيتيك (~5% CH₃COOH)',
+                concentration: '5% w/v (~0.83 M)',
+                temperature: '25°C',
+                ph: 2.9,
+                classification: 'acid',
+                classLabel: 'حمضي',
+                isSolid: false,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0xfb923c,
+                indicatorHex: '#fb923c',
+                indicatorColorName: 'برتقالي',
+                explanation: 'الخل المنزلي هو محلول مخفف لحمض الأسيتيك (الإيثانويك) في الماء. ورغم أن حمض الأسيتيك حمض ضعيف يتأين جزئياً فقط، فإن تركيزه في الخل يجعل الوسط حمضياً واضحاً (pH ≈ 2.9).',
+                specialNote: 'يُميّز بين الخل التجاري المخفف وحمض الأسيتيك النقي (الثلجي) الموجود في مجموعة الأحماض النقية.'
+            },
+            {
+                id: 'soda_drink',
+                group: 'household',
+                groupName: 'المجموعة 1: محاليل منزلية وغذائية',
+                name: 'المشروبات الغازية',
+                formula: 'خليط مائي (CO₂ مذاب + H₂CO₃ + H₃PO₄)',
+                concentration: 'محلول مشبع بغاز CO₂ تحت الضغط',
+                temperature: '25°C',
+                ph: 3.2,
+                classification: 'acid',
+                classLabel: 'حمضي',
+                isSolid: false,
+                naturalColor: 0x78350f,
+                indicatorColor: 0xfbbf24,
+                indicatorHex: '#fbbf24',
+                indicatorColorName: 'برتقالي مصفر',
+                explanation: 'يتفاعل غاز ثاني أكسيد الكربون المذاب مع الماء مكوناً حمض الكربونيك (H₂CO₃)، وغالباً ما يُضاف حمض الفوسفوريك أو الستريك لتعزيز النكهة، مما يجعل المشروب حمضياً.',
+                specialNote: 'عند ترك المشروب مفتوحاً يتصاعد غاز CO₂ تدريجياً فترتفع قيمة pH قليلاً.'
+            },
+            {
+                id: 'pure_water',
+                group: 'household',
+                groupName: 'المجموعة 1: محاليل منزلية وغذائية',
+                name: 'الماء النقي المقطر',
+                formula: 'H₂O(l)',
+                concentration: 'نقي (55.5 M)',
+                temperature: '25°C',
+                ph: 7.0,
+                classification: 'neutral',
+                classLabel: 'متعادل',
+                isSolid: false,
+                naturalColor: 0xbae6fd,
+                indicatorColor: 0x2ec4b6,
+                indicatorHex: '#2ec4b6',
+                indicatorColorName: 'أخضر مزرق (متعادل)',
+                explanation: 'يتأين الماء النقي ذاتياً بشكل طفيف جداً لإنتاج تراكيز متساوية تماماً من أيونات الهيدرونيوم [H₃O⁺] وأيونات الهيدروكسيد [OH⁻] تساوي 1.0 × 10⁻⁷ M عند 25°C، فيكون متعادلاً تماماً.',
+                specialNote: 'تتغير قيمة pH الماء النقي مع تغير درجة الحرارة (مثلاً تصبح ~6.14 عند 100°C) مع بقائه متعادلاً لأن [H₃O⁺] = [OH⁻].'
+            },
+            {
+                id: 'soap_solution',
+                group: 'household',
+                groupName: 'المجموعة 1: محاليل منزلية وغذائية',
+                name: 'محلول الصابون المنزلي',
+                formula: 'خليط أملاح أحماض دهنية (مثل C₁₇H₃₅COONa)',
+                concentration: 'محلول مائي مخفف (~1%)',
+                temperature: '25°C',
+                ph: 9.8,
+                classification: 'base',
+                classLabel: 'قاعدي',
+                isSolid: false,
+                naturalColor: 0xe0f2fe,
+                indicatorColor: 0x2563eb,
+                indicatorHex: '#2563eb',
+                indicatorColorName: 'أزرق نيلي',
+                explanation: 'يتكون الصابون التقليدي من أملاح الصوديوم أو البوتاسيوم لأحماض دهنية ضعيفة؛ وعند ذوبانه في الماء تتميّأ أنيونات الأحماض الدهنية منتجةً أيونات الهيدروكسيد [OH⁻] التي تمنح المحلول خواصه القاعدية وملمسه الزلق.',
+                specialNote: 'المنظفات الصناعية الحديثة قد تُضبط لتكون متعادلة، بينما الصابون التقليدي قاعدي.'
+            },
+            {
+                id: 'baking_soda_household',
+                group: 'household',
+                groupName: 'المجموعة 1: محاليل منزلية وغذائية',
+                name: 'محلول صودا الخبز المنزلي',
+                formula: 'NaHCO₃(aq)',
+                concentration: 'محلول منزلي مخفف (~0.1 M)',
+                temperature: '25°C',
+                ph: 8.3,
+                classification: 'base',
+                classLabel: 'قاعدي ضعيف',
+                isSolid: false,
+                naturalColor: 0xf1f5f9,
+                indicatorColor: 0x06b6d4,
+                indicatorHex: '#06b6d4',
+                indicatorColorName: 'أزرق سماوي / فيروزي',
+                explanation: 'عند إذابة بيكربونات الصوديوم في الماء يتفكك إلى Na⁺ و HCO₃⁻؛ ويميل أيون البيكربونات إلى اكتساب بروتون من الماء مكوناً H₂CO₃ ومطلقاً أيون الهيدروكسيد OH⁻، مما يجعل المحلول قاعدياً لطيفاً.',
+                specialNote: 'يُستخدم كمضاد للحموضة وفي الخبز لتفاعله مع الأحماض مطلقاً غاز CO₂.'
+            },
+
+            // -----------------------------------------------------------------
+            // المجموعة 2: أحماض نقية (محاليل مائية قياسية عند 25°C) (6 مواد)
+            // -----------------------------------------------------------------
+            {
+                id: 'hcl_pure',
+                group: 'pure_acids',
+                groupName: 'المجموعة 2: أحماض نقية (محاليل قياسية)',
+                name: 'حمض الهيدروكلوريك القياسي',
+                formula: 'HCl(aq)',
+                concentration: '0.10 M',
+                temperature: '25°C',
+                ph: 1.0,
+                classification: 'acid',
+                classLabel: 'حمضي قوي',
+                isSolid: false,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0xef233c,
+                indicatorHex: '#ef233c',
+                indicatorColorName: 'أحمر قاني',
+                explanation: 'حمض قوي أحادي البروتون يتأين كلياً في الماء وفق المعادلة: HCl + H₂O → H₃O⁺ + Cl⁻. وبما أن التركيز 0.10 M، فإن [H₃O⁺] = 0.10 M وبالتالي pH = -log(0.10) = 1.0.',
+                specialNote: 'حمض معدني نقي قياسي؛ تختلف قيمة pH باختلاف التركيز المولاري.'
+            },
+            {
+                id: 'h2so4_pure',
+                group: 'pure_acids',
+                groupName: 'المجموعة 2: أحماض نقية (محاليل قياسية)',
+                name: 'حمض الكبريتيك القياسي',
+                formula: 'H₂SO₄(aq)',
+                concentration: '0.05 M',
+                temperature: '25°C',
+                ph: 1.0,
+                classification: 'acid',
+                classLabel: 'حمضي قوي',
+                isSolid: false,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0xd90429,
+                indicatorHex: '#d90429',
+                indicatorColorName: 'أحمر داكن',
+                explanation: 'حمض ثنائي البروتون؛ يتأين تأينه الأول كلياً في الماء، كما يتأين جزء ملحوظ من أيون البيكبريتات HSO₄⁻ في المحاليل المخففة، فينتج عن محلول 0.05 M تركيز [H₃O⁺] يقارب 0.095 M (pH ≈ 1.0).',
+                specialNote: 'من أهم الأحماض الصناعية والمخبرية، ويُستخدم مخففاً في بطاريات الرصاص.'
+            },
+            {
+                id: 'hno3_pure',
+                group: 'pure_acids',
+                groupName: 'المجموعة 2: أحماض نقية (محاليل قياسية)',
+                name: 'حمض النيتريك القياسي',
+                formula: 'HNO₃(aq)',
+                concentration: '0.10 M',
+                temperature: '25°C',
+                ph: 1.0,
+                classification: 'acid',
+                classLabel: 'حمضي قوي',
+                isSolid: false,
+                naturalColor: 0xfef9c3,
+                indicatorColor: 0xef233c,
+                indicatorHex: '#ef233c',
+                indicatorColorName: 'أحمر قاني',
+                explanation: 'حمض قوي أحادي البروتون يتفكك كلياً في الماء إلى أيونات الهيدرونيوم H₃O⁺ وأيونات النترات NO₃⁻ المستقرة بالرنين، مما يعطي pH = 1.0 عند تركيز 0.10 M.',
+                specialNote: 'حمض مؤكسد قوي يدخل في صناعة الأسمدة النيتروجينية.'
+            },
+            {
+                id: 'ch3cooh_pure',
+                group: 'pure_acids',
+                groupName: 'المجموعة 2: أحماض نقية (محاليل قياسية)',
+                name: 'حمض الأسيتيك النقي (محلول قياسي)',
+                formula: 'CH₃COOH(aq)',
+                concentration: '0.10 M (Ka = 1.8 × 10⁻⁵)',
+                temperature: '25°C',
+                ph: 2.9,
+                classification: 'acid',
+                classLabel: 'حمضي ضعيف',
+                isSolid: false,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0xfb923c,
+                indicatorHex: '#fb923c',
+                indicatorColorName: 'برتقالي',
+                explanation: 'حمض عضوي كربوكسيلي ضعيف يتأين جزئياً فقط في الماء (نحو 1.3% عند تركيز 0.10 M)، لذا يكون تركيز [H₃O⁺] ≈ 1.34 × 10⁻³ M ورقم pH أعلى بكثير من HCl بنفس التركيز.',
+                specialNote: 'يوضح الفرق الجوهري بين قوة الحمض (درجة التأين) وتركيز الحمض.'
+            },
+            {
+                id: 'h3po4_pure',
+                group: 'pure_acids',
+                groupName: 'المجموعة 2: أحماض نقية (محاليل قياسية)',
+                name: 'حمض الفوسفوريك القياسي',
+                formula: 'H₃PO₄(aq)',
+                concentration: '0.10 M (Ka₁ = 7.5 × 10⁻³)',
+                temperature: '25°C',
+                ph: 1.6,
+                classification: 'acid',
+                classLabel: 'حمضي متوسط القوة',
+                isSolid: false,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0xf43f5e,
+                indicatorHex: '#f43f5e',
+                indicatorColorName: 'أحمر برتقالي',
+                explanation: 'حمض ثلاثي البروتون متوسط القوة؛ يهيمن على قيمة pH خطوة التأين الأولى (H₃PO₄ ⇌ H⁺ + H₂PO₄⁻) لأن ثابت تأينه الأول أكبر بكثير من الثاني والثالث.',
+                specialNote: 'يُستخدم في تحضير المحاليل المنظمة (Buffers) الفوسفاتية في الكيمياء الحيوية.'
+            },
+            {
+                id: 'h2co3_pure',
+                group: 'pure_acids',
+                groupName: 'المجموعة 2: أحماض نقية (محاليل قياسية)',
+                name: 'حمض الكربونيك القياسي',
+                formula: 'H₂CO₃(aq)',
+                concentration: '0.03 M (Ka₁ = 4.3 × 10⁻⁷)',
+                temperature: '25°C',
+                ph: 4.0,
+                classification: 'acid',
+                classLabel: 'حمضي ضعيف',
+                isSolid: false,
+                naturalColor: 0xe0f2fe,
+                indicatorColor: 0xfacc15,
+                indicatorHex: '#facc15',
+                indicatorColorName: 'أصفر برتقالي',
+                explanation: 'حمض ضعيف غير مستقر يتكون عند ذوبان ثاني أكسيد الكربون في الماء، ويتأين جزئياً لإنتاج أيونات الهيدرونيوم وأيونات البيكربونات HCO₃⁻.',
+                specialNote: 'يشكل مع أيون البيكربونات النظام المنظم الأساسي للحفاظ على ثبات pH الدم.'
+            },
+
+            // -----------------------------------------------------------------
+            // المجموعة 3: قواعد نقية (محاليل مائية قياسية عند 25°C) (6 مواد)
+            // -----------------------------------------------------------------
+            {
+                id: 'naoh_pure',
+                group: 'pure_bases',
+                groupName: 'المجموعة 3: قواعد نقية (محاليل قياسية)',
+                name: 'هيدروكسيد الصوديوم القياسي',
+                formula: 'NaOH(aq)',
+                concentration: '0.10 M',
+                temperature: '25°C',
+                ph: 13.0,
+                classification: 'base',
+                classLabel: 'قاعدي قوي',
+                isSolid: false,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0x4c1d95,
+                indicatorHex: '#4c1d95',
+                indicatorColorName: 'بنفسجي داكن',
+                explanation: 'قاعدة قوية تتفكك كلياً في الماء إلى أيونات الصوديوم Na⁺ وأيونات الهيدروكسيد OH⁻. عند تركيز 0.10 M يكون pOH = 1.0 وبالتالي pH = 14 - 1 = 13.0.',
+                specialNote: 'يُعرف تجارياً بالصودا الكاوية، ويمتص بخار الماء وغاز CO₂ من الهواء.'
+            },
+            {
+                id: 'koh_pure',
+                group: 'pure_bases',
+                groupName: 'المجموعة 3: قواعد نقية (محاليل قياسية)',
+                name: 'هيدروكسيد البوتاسيوم القياسي',
+                formula: 'KOH(aq)',
+                concentration: '0.10 M',
+                temperature: '25°C',
+                ph: 13.0,
+                classification: 'base',
+                classLabel: 'قاعدي قوي',
+                isSolid: false,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0x5b21b6,
+                indicatorHex: '#5b21b6',
+                indicatorColorName: 'بنفسجي داكن',
+                explanation: 'قاعدة قلوية قوية أحادية الهيدروكسيد تتأين بنسبة 100% في المحاليل المائية المخففة، منتجةً تركيزاً مرتفعاً من أيونات OH⁻ (pH = 13.0 عند 0.10 M).',
+                specialNote: 'يُستخدم في صناعة الصابون السائل والبطاريات القلوية.'
+            },
+            {
+                id: 'caoh2_pure',
+                group: 'pure_bases',
+                groupName: 'المجموعة 3: قواعد نقية (محاليل قياسية)',
+                name: 'هيدروكسيد الكالسيوم (ماء الجير الرائق)',
+                formula: 'Ca(OH)₂(aq)',
+                concentration: 'محلول مشبع (~0.02 M)',
+                temperature: '25°C',
+                ph: 12.4,
+                classification: 'base',
+                classLabel: 'قاعدي قوي (شحيح الذوبان)',
+                isSolid: false,
+                naturalColor: 0xf1f5f9,
+                indicatorColor: 0x6d28d9,
+                indicatorHex: '#6d28d9',
+                indicatorColorName: 'بنفسجي',
+                explanation: 'قاعدة قوية من الفلزات القلوية الترابية؛ كل مول يذوب منها يعطي مولين من أيونات الهيدروكسيد OH⁻، إلا أن ذوبانيتها في الماء محدودة (~1.7 g/L عند 25°C) فيعطي المحلول المشبع pH ≈ 12.4.',
+                specialNote: 'يتعكر ماء الجير الرائق عند إمرار غاز CO₂ فيه لتكون راسب كربونات الكالسيوم CaCO₃.'
+            },
+            {
+                id: 'nh3_pure',
+                group: 'pure_bases',
+                groupName: 'المجموعة 3: قواعد نقية (محاليل قياسية)',
+                name: 'محلول الأمونيا المائي',
+                formula: 'NH₃(aq)',
+                concentration: '0.10 M (Kb = 1.8 × 10⁻⁵)',
+                temperature: '25°C',
+                ph: 11.1,
+                classification: 'base',
+                classLabel: 'قاعدي ضعيف',
+                isSolid: false,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0x3b82f6,
+                indicatorHex: '#3b82f6',
+                indicatorColorName: 'أزرق ملكي',
+                explanation: 'قاعدة ضعيفة حسب تعريف برونشتد-لوري؛ تستقبل جزيئات الأمونيا بروتوناً من الماء وفق الاتزان: NH₃ + H₂O ⇌ NH₄⁺ + OH⁻، فتتأين جزئياً فقط مقارنة بهيدروكسيد الصوديوم.',
+                specialNote: 'لا تحتوي صيغة NH₃ على مجموعة OH، لكنها ترفع تركيز [OH⁻] بتفاعلها مع الماء.'
+            },
+            {
+                id: 'mgoh2_pure',
+                group: 'pure_bases',
+                groupName: 'المجموعة 3: قواعد نقية (محاليل قياسية)',
+                name: 'معلق هيدروكسيد المغنيسيوم (حليب المغنيسيا)',
+                formula: 'Mg(OH)₂(aq/s)',
+                concentration: 'محلول مشبع (Ksp = 5.6 × 10⁻¹²)',
+                temperature: '25°C',
+                ph: 10.4,
+                classification: 'base',
+                classLabel: 'قاعدي ضعيف الذوبان',
+                isSolid: false,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0x1d4ed8,
+                indicatorHex: '#1d4ed8',
+                indicatorColorName: 'أزرق نيلي',
+                explanation: 'شحيح الذوبان جداً في الماء؛ لذا يظل تركيز أيونات OH⁻ المذابة منخفضاً وآمن نسبياً (pH ≈ 10.4)، مما يجعله مناسباً لمعادلة حموضة المعدة الزائدة دون إيذاء الأنسجة.',
+                specialNote: 'يُظهر كيف تحدّ الذوبانية المنخفضة من قاعدية المحلول عملياً.'
+            },
+            {
+                id: 'lioh_pure',
+                group: 'pure_bases',
+                groupName: 'المجموعة 3: قواعد نقية (محاليل قياسية)',
+                name: 'هيدروكسيد الليثيوم القياسي',
+                formula: 'LiOH(aq)',
+                concentration: '0.10 M',
+                temperature: '25°C',
+                ph: 13.0,
+                classification: 'base',
+                classLabel: 'قاعدي قوي',
+                isSolid: false,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0x4c1d95,
+                indicatorHex: '#4c1d95',
+                indicatorColorName: 'بنفسجي داكن',
+                explanation: 'قاعدة قوية أحادية الهيدروكسيد تتأين كلياً في المحاليل المخففة مطلقةً أيونات Li⁺ وأيونات OH⁻، فتعطي pH = 13.0 عند تركيز 0.10 M.',
+                specialNote: 'يُستخدم في المركبات الفضائية والغواصات لامتصاص غاز CO₂ وتنقية الهواء.'
+            },
+
+            // -----------------------------------------------------------------
+            // المجموعة 4: محاليل أملاح (توضيح التحلل المائي للأيونات) (6 مواد)
+            // -----------------------------------------------------------------
+            {
+                id: 'nacl_salt',
+                group: 'salts',
+                groupName: 'المجموعة 4: محاليل أملاح (التحلل المائي)',
+                name: 'محلول كلوريد الصوديوم',
+                formula: 'NaCl(aq)',
+                concentration: '0.10 M',
+                temperature: '25°C',
+                ph: 7.0,
+                classification: 'neutral',
+                classLabel: 'ملح متعادل',
+                isSolid: false,
+                naturalColor: 0xf1f5f9,
+                indicatorColor: 0x2ec4b6,
+                indicatorHex: '#2ec4b6',
+                indicatorColorName: 'أخضر مزرق (متعادل)',
+                explanation: 'ملح مشتق من قاعدة قوية (NaOH) وحمض قوي (HCl). لا يتميّأ أيون Na⁺ ولا أيون Cl⁻ في الماء، فتبقى تراكيز [H₃O⁺] و [OH⁻] متساوية عند 1.0 × 10⁻⁷ M (pH = 7.0).',
+                specialNote: 'ليس كل ملح متعادلاً؛ يتعادل الملح فقط عندما لا يتميّأ أي من أيونيه الموجب أو السالب.'
+            },
+            {
+                id: 'nh4cl_salt',
+                group: 'salts',
+                groupName: 'المجموعة 4: محاليل أملاح (التحلل المائي)',
+                name: 'محلول كلوريد الأمونيوم',
+                formula: 'NH₄Cl(aq)',
+                concentration: '0.10 M',
+                temperature: '25°C',
+                ph: 5.1,
+                classification: 'acid',
+                classLabel: 'ملح حمضي (تحلل مائي)',
+                isSolid: false,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0xa3e635,
+                indicatorHex: '#a3e635',
+                indicatorColorName: 'أخضر مصفر',
+                explanation: 'مشتق من قاعدة ضعيفة (NH₃) وحمض قوي (HCl). يتميّأ كاتيون الأمونيوم NH₄⁺ (حمض مرافق للأمونيا) في الماء: NH₄⁺ + H₂O ⇌ NH₃ + H₃O⁺، مما يزيد [H₃O⁺] ويجعل المحلول حمضياً!',
+                specialNote: 'مثال كلاسيكي يثبت أن محاليل الأملاح قد تكون حمضية بسبب تميّؤ الكاتيون.'
+            },
+            {
+                id: 'ch3coona_salt',
+                group: 'salts',
+                groupName: 'المجموعة 4: محاليل أملاح (التحلل المائي)',
+                name: 'محلول أسيتات (خلات) الصوديوم',
+                formula: 'CH₃COONa(aq)',
+                concentration: '0.10 M',
+                temperature: '25°C',
+                ph: 8.9,
+                classification: 'base',
+                classLabel: 'ملح قاعدي (تحلل مائي)',
+                isSolid: false,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0x0284c7,
+                indicatorHex: '#0284c7',
+                indicatorColorName: 'أزرق سماوي',
+                explanation: 'مشتق من قاعدة قوية (NaOH) وحمض ضعيف (CH₃COOH). يتميّأ أنيون الأسيتات CH₃COO⁻ (قاعدة مرافقة لحمض ضعيف) مع الماء: CH₃COO⁻ + H₂O ⇌ CH₃COOH + OH⁻، فترتفع قيمة pH إلى ~8.9.',
+                specialNote: 'تميّؤ الأنيون المشتق من حمض ضعيف ينتج أيونات OH⁻ ويجعل محلول الملح قاعدياً.'
+            },
+            {
+                id: 'na2co3_salt',
+                group: 'salts',
+                groupName: 'المجموعة 4: محاليل أملاح (التحلل المائي)',
+                name: 'محلول كربونات الصوديوم (صودا الغسيل)',
+                formula: 'Na₂CO₃(aq)',
+                concentration: '0.10 M',
+                temperature: '25°C',
+                ph: 11.6,
+                classification: 'base',
+                classLabel: 'ملح قاعدي قوي التميّؤ',
+                isSolid: false,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0x3b82f6,
+                indicatorHex: '#3b82f6',
+                indicatorColorName: 'أزرق نيلي',
+                explanation: 'يتميّأ أنيون الكربونات CO₃²⁻ بقوة في الماء: CO₃²⁻ + H₂O ⇌ HCO₃⁻ + OH⁻، منتجاً كمية كبيرة من أيونات الهيدروكسيد ترفع pH المحلول إلى ~11.6.',
+                specialNote: 'يُظهر كيف تختلف قاعدية أملاح الكربونات (Na₂CO₃) عن البيكربونات (NaHCO₃).'
+            },
+            {
+                id: 'cuso4_salt',
+                group: 'salts',
+                groupName: 'المجموعة 4: محاليل أملاح (التحلل المائي)',
+                name: 'محلول كبريتات النحاس الثنائي',
+                formula: 'CuSO₄(aq)',
+                concentration: '0.10 M',
+                temperature: '25°C',
+                ph: 4.2,
+                classification: 'acid',
+                classLabel: 'ملح حمضي (كاتيون فلزي)',
+                isSolid: false,
+                naturalColor: 0x38bdf8,
+                indicatorColor: 0xfacc15,
+                indicatorHex: '#facc15',
+                indicatorColorName: 'أصفر مائل للأخضر',
+                explanation: 'تحيط جزيئات الماء بأيون النحاس الصغير عالي الشحنة مكونة المعقد [Cu(H₂O)₆]²⁺، والذي يضعف رابطة O–H فيمنح بروتوناً للماء منتجاً [H₃O⁺] ويجعل المحلول حمضياً (pH ≈ 4.2).',
+                specialNote: 'للمحلول لون أزرق طبيعي بسبب أيونات النحاس المميهة قبل إضافة أي كاشف.'
+            },
+            {
+                id: 'kno3_salt',
+                group: 'salts',
+                groupName: 'المجموعة 4: محاليل أملاح (التحلل المائي)',
+                name: 'محلول نترات البوتاسيوم',
+                formula: 'KNO₃(aq)',
+                concentration: '0.10 M',
+                temperature: '25°C',
+                ph: 7.0,
+                classification: 'neutral',
+                classLabel: 'ملح متعادل',
+                isSolid: false,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0x2ec4b6,
+                indicatorHex: '#2ec4b6',
+                indicatorColorName: 'أخضر مزرق (متعادل)',
+                explanation: 'مشتق من قاعدة قوية (KOH) وحمض قوي (HNO₃). لا يتفاعل أيون K⁺ ولا أيون NO₃⁻ مع الماء لإنتاج H₃O⁺ أو OH⁻، لذا يظل المحلول متعادلاً تماماً.',
+                specialNote: 'يُستخدم بكثرة في الجسور الملحية للخلايا الجلفانية لتعادله واستقرار أيوناته.'
+            },
+
+            // -----------------------------------------------------------------
+            // المجموعة 5: مواد صلبة تتطلب تحضير محلول مائي للقياس (6 مواد)
+            // -----------------------------------------------------------------
+            {
+                id: 'citric_acid_solid',
+                group: 'solids',
+                groupName: 'المجموعة 5: مواد صلبة (تحتاج إذابة في الماء)',
+                name: 'بلورات حمض الستريك الصلبة',
+                formula: 'C₆H₈O₇(s)',
+                concentration: 'صلب نقي ← بعد الإذابة: 0.10 M',
+                temperature: '25°C',
+                ph: 2.1,
+                classification: 'acid',
+                classLabel: 'صلب (محلوله حمضي)',
+                isSolid: true,
+                solidColor: 0xf8fafc,
+                naturalColor: 0xfefce8,
+                indicatorColor: 0xf97316,
+                indicatorHex: '#f97316',
+                indicatorColorName: 'برتقالي محمر (بعد الإذابة)',
+                explanation: 'في الحالة الصلبة لا توجد أيونات هيدرونيوم حرة لذا لا يُقاس pH للبلورات الجافة. عند إذابتها في الماء المقطر تتأين مجموعات الكربوكسيل جزئياً معطيةً محلولاً حمضياً (pH ≈ 2.1 عند 0.10 M).',
+                specialNote: 'الرقم الهيدروجيني pH خاصية للمحاليل المائية فقط وليس للمواد الصلبة الجافة.'
+            },
+            {
+                id: 'naoh_solid',
+                group: 'solids',
+                groupName: 'المجموعة 5: مواد صلبة (تحتاج إذابة في الماء)',
+                name: 'حبيبات هيدروكسيد الصوديوم الصلبة',
+                formula: 'NaOH(s)',
+                concentration: 'صلب نقي ← بعد الإذابة: 0.10 M',
+                temperature: '25°C',
+                ph: 13.0,
+                classification: 'base',
+                classLabel: 'صلب (محلوله قاعدي قوي)',
+                isSolid: true,
+                solidColor: 0xe2e8f0,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0x4c1d95,
+                indicatorHex: '#4c1d95',
+                indicatorColorName: 'بنفسجي داكن (بعد الإذابة)',
+                explanation: 'تكون أيونات Na⁺ و OH⁻ مقيدة داخل الشبكة البلورية الصلبة. عند إذابة الحبيبات في الماء (عملية طاردة للحرارة) تتحرر أيونات OH⁻ فيصبح المحلول عالي القاعدية (pH = 13.0).',
+                specialNote: 'في المختبر الحقيقي تُضاف الحبيبات ببطء إلى الماء مع التحريك وليس العكس.'
+            },
+            {
+                id: 'cao_solid',
+                group: 'solids',
+                groupName: 'المجموعة 5: مواد صلبة (تحتاج إذابة في الماء)',
+                name: 'مسحوق أكسيد الكالسيوم (الجير الحي)',
+                formula: 'CaO(s)',
+                concentration: 'صلب نقي ← بعد الإذابة: محلول مشبع',
+                temperature: '25°C',
+                ph: 12.4,
+                classification: 'base',
+                classLabel: 'صلب (أكسيد فلزي قاعدي)',
+                isSolid: true,
+                solidColor: 0xf1f5f9,
+                naturalColor: 0xf1f5f9,
+                indicatorColor: 0x6d28d9,
+                indicatorHex: '#6d28d9',
+                indicatorColorName: 'بنفسجي (بعد الإذابة)',
+                explanation: 'لا يمتلك المسحوق الجاف قيمة pH؛ ولكن عند إضافته للماء يتفاعل كيميائياً مكوناً هيدروكسيد الكالسيوم: CaO(s) + H₂O(l) → Ca(OH)₂(aq)، فينتج محلول قاعدي قوي (pH ≈ 12.4).',
+                specialNote: 'الأكاسيد الفلزية تُسمى "أنهيدريدات قاعدية" لأنها تكوّن قواعد عند تفاعلها مع الماء.'
+            },
+            {
+                id: 'nahco3_solid',
+                group: 'solids',
+                groupName: 'المجموعة 5: مواد صلبة (تحتاج إذابة في الماء)',
+                name: 'مسحوق بيكربونات الصوديوم النقي',
+                formula: 'NaHCO₃(s)',
+                concentration: 'صلب نقي ← بعد الإذابة: 0.10 M',
+                temperature: '25°C',
+                ph: 8.3,
+                classification: 'base',
+                classLabel: 'صلب (محلوله قاعدي ضعيف)',
+                isSolid: true,
+                solidColor: 0xffffff,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0x06b6d4,
+                indicatorHex: '#06b6d4',
+                indicatorColorName: 'أزرق سماوي (بعد الإذابة)',
+                explanation: 'المسحوق البلوري الأبيض غير موصل ومستقر؛ وعند إذابته في الماء المقطر عند 25°C ينتج محلولاً مائياً ذا تميّؤ قاعدي لطيف (pH ≈ 8.3 عند 0.10 M).',
+                specialNote: 'مقارنة المركب الصلب النقي بمحلوله المنزلي تساعد الطالب على فهم دور المذيب.'
+            },
+            {
+                id: 'nh4cl_solid',
+                group: 'solids',
+                groupName: 'المجموعة 5: مواد صلبة (تحتاج إذابة في الماء)',
+                name: 'بلورات كلوريد الأمونيوم الصلبة',
+                formula: 'NH₄Cl(s)',
+                concentration: 'صلب نقي ← بعد الإذابة: 0.10 M',
+                temperature: '25°C',
+                ph: 5.1,
+                classification: 'acid',
+                classLabel: 'صلب (محلوله ملح حمضي)',
+                isSolid: true,
+                solidColor: 0xe2e8f0,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0xa3e635,
+                indicatorHex: '#a3e635',
+                indicatorColorName: 'أخضر مصفر (بعد الإذابة)',
+                explanation: 'البلورات الصلبة لا تظهر سلوكاً حمضياً إلا بعد ذوبانها في الماء وتفككها إلى أيونات NH₄⁺ و Cl⁻، حيث يتميّأ أيون الأمونيوم منتجاً [H₃O⁺] (pH ≈ 5.1).',
+                specialNote: 'يجمع هذا المثال بين شرط الإذابة في الماء وظاهرة التحلل المائي للأملاح.'
+            },
+            {
+                id: 'sucrose_solid',
+                group: 'solids',
+                groupName: 'المجموعة 5: مواد صلبة (تحتاج إذابة في الماء)',
+                name: 'بلورات السكروز النقية (سكر المائدة)',
+                formula: 'C₁₂H₂₂O₁₁(s)',
+                concentration: 'صلب نقي ← بعد الإذابة: 0.10 M',
+                temperature: '25°C',
+                ph: 7.0,
+                classification: 'neutral',
+                classLabel: 'صلب (محلوله جزيئي متعادل)',
+                isSolid: true,
+                solidColor: 0xffffff,
+                naturalColor: 0xf8fafc,
+                indicatorColor: 0x2ec4b6,
+                indicatorHex: '#2ec4b6',
+                indicatorColorName: 'أخضر مزرق (بعد الإذابة)',
+                explanation: 'مادة تساهمية جزيئية تذوب في الماء بتكوين روابط هيدروجينية دون أن تتأين أو تنتج أيونات H₃O⁺ أو OH⁻، لذا يبقى المحلول المائي الناتج متعادلاً تماماً (pH = 7.0).',
+                specialNote: 'ليس كل مركب يحتوي على ذرات هيدروجين (H) حمضاً؛ فالسكروز لا يفقد بروتونات في الماء.'
+            },
+
+            // -----------------------------------------------------------------
+            // المجموعة 6: سوائل حيوية وبيئية (6 مواد)
+            // -----------------------------------------------------------------
+            {
+                id: 'gastric_juice',
+                group: 'bio_env',
+                groupName: 'المجموعة 6: سوائل حيوية وبيئية',
+                name: 'عصارة المعدة البشرية',
+                formula: 'سائل حيوي (HCl + إنزيم البيبسين + أملاح)',
+                concentration: '~0.03 M HCl حيوي',
+                temperature: '37°C',
+                ph: 1.5,
+                classification: 'acid',
+                classLabel: 'حمضي قوي حيوي',
+                isSolid: false,
+                naturalColor: 0xfef08a,
+                indicatorColor: 0xef233c,
+                indicatorHex: '#ef233c',
+                indicatorColorName: 'أحمر قاني',
+                explanation: 'تفرز الخلايا الجدارية في المعدة حمض الهيدروكلوريك لتوفير وسط شديد الحموضة (pH 1.5 – 2.0) ضروري لتنشيط إنزيم البيبسين الهاضم للبروتينات والقضاء على معظم الميكروبات.',
+                specialNote: 'تحمي المعدة نفسها من هذا الحمض القوي بطبقة مخاطية غنية بأيونات البيكربونات.'
+            },
+            {
+                id: 'human_saliva',
+                group: 'bio_env',
+                groupName: 'المجموعة 6: سوائل حيوية وبيئية',
+                name: 'اللعاب البشري',
+                formula: 'سائل حيوي (ماء + إنزيم الأميليز + بيكربونات)',
+                concentration: 'محلول حيوي مخفف',
+                temperature: '37°C',
+                ph: 6.8,
+                classification: 'acid',
+                classLabel: 'حمضي طفيف جداً (قريب من التعادل)',
+                isSolid: false,
+                naturalColor: 0xf1f5f9,
+                indicatorColor: 0x34d399,
+                indicatorHex: '#34d399',
+                indicatorColorName: 'أخضر فاتح',
+                explanation: 'يتراوح الرقم الهيدروجيني الطبيعي للعاب البشري بين 6.5 و 7.2 (متوسط ~6.8)، وهو وسط مثالي لعمل إنزيم الأميليز اللعابي وحماية مينا الأسنان من التآكل الحمضي.',
+                specialNote: 'انخفاض pH الفم إلى ما دون 5.5 بعد تناول السكريات يبدأ بإذابة مينا الأسنان.'
+            },
+            {
+                id: 'human_blood',
+                group: 'bio_env',
+                groupName: 'المجموعة 6: سوائل حيوية وبيئية',
+                name: 'بلازما الدم البشري السليم',
+                formula: 'سائل حيوي (نظام منظم H₂CO₃ / HCO₃⁻)',
+                concentration: 'محلول منظم حيوي دقيق',
+                temperature: '37°C',
+                ph: 7.4,
+                classification: 'base',
+                classLabel: 'قاعدي طفيف جداً',
+                isSolid: false,
+                naturalColor: 0xfde047,
+                indicatorColor: 0x14b8a6,
+                indicatorHex: '#14b8a6',
+                indicatorColorName: 'أخضر مزرق مائل للفيروزي',
+                explanation: 'يُحافظ الجسم بدقة فائقة على pH الدم ضمن المدى الضيق (7.35 – 7.45) عبر النظام المنظم لحمض الكربونيك/البيكربونات وعمل الرئتين والكليتين.',
+                specialNote: 'أي انحراف يتجاوز بضعة أعشار عن 7.4 يسبب حالات خطيرة (الحماض أو القلاء).'
+            },
+            {
+                id: 'natural_rainwater',
+                group: 'bio_env',
+                groupName: 'المجموعة 6: سوائل حيوية وبيئية',
+                name: 'ماء المطر الطبيعي غير الملوث',
+                formula: 'H₂O(l) + CO₂(aq) ⇌ H₂CO₃(aq)',
+                concentration: 'متزن مع CO₂ الجوي (~420 ppm)',
+                temperature: '25°C',
+                ph: 5.6,
+                classification: 'acid',
+                classLabel: 'حمضي طبيعي طفيف',
+                isSolid: false,
+                naturalColor: 0xe0f2fe,
+                indicatorColor: 0x84cc16,
+                indicatorHex: '#84cc16',
+                indicatorColorName: 'أخضر ليموني',
+                explanation: 'حتى في أنقى البيئات يذوب غاز ثاني أكسيد الكربون الجوي في قطرات المطر مكوناً حمض الكربونيك الضعيف، فيجعل pH المطر الطبيعي نحو 5.6 وليس 7.0.',
+                specialNote: 'يُصنَّف المطر بأنه "مطر حمضي ملوث" عندما ينخفض pH عن 5.0 بسبب أكاسيد الكبريت والنيتروجين.'
+            },
+            {
+                id: 'seawater',
+                group: 'bio_env',
+                groupName: 'المجموعة 6: سوائل حيوية وبيئية',
+                name: 'ماء البحر الطبيعي',
+                formula: 'خليط أملاح وأيونات (Na⁺, Cl⁻, HCO₃⁻, CO₃²⁻)',
+                concentration: 'ملوحة ~3.5% (~35 g/L)',
+                temperature: '25°C',
+                ph: 8.1,
+                classification: 'base',
+                classLabel: 'قاعدي ضعيف',
+                isSolid: false,
+                naturalColor: 0x0ea5e9,
+                indicatorColor: 0x0284c7,
+                indicatorHex: '#0284c7',
+                indicatorColorName: 'أزرق بحري',
+                explanation: 'يكتسب ماء البحر قاعديته اللطيفة (pH ≈ 8.1) من وجود أيونات البيكربونات والكربونات المذابة الناتجة عن تجوية الصخور الكلسية، والتي تعمل كنظام منظم طبيعي للمحيطات.',
+                specialNote: 'امتصاص المحيطات لزيادة CO₂ الجوي يسبب ظاهرة "تحمض المحيطات" بانخفاض تدريجي في pH.'
+            },
+            {
+                id: 'fresh_milk',
+                group: 'bio_env',
+                groupName: 'المجموعة 6: سوائل حيوية وبيئية',
+                name: 'الحليب الطازج',
+                formula: 'مستحلب حيوي (ماء + بروتين الكازين + لاكتوز)',
+                concentration: 'سائل غذائي طبيعي',
+                temperature: '25°C',
+                ph: 6.6,
+                classification: 'acid',
+                classLabel: 'حمضي طفيف جداً',
+                isSolid: false,
+                naturalColor: 0xffffff,
+                indicatorColor: 0x4ade80,
+                indicatorHex: '#4ade80',
+                indicatorColorName: 'أخضر فاتح',
+                explanation: 'يحتوي الحليب الطازج على كميات ضئيلة من حمض اللاكتيك والفوسفات وبروتينات الكازين ذات المجموعات الحمضية الضعيفة، مما يجعل رقمه الهيدروجيني قريباً جداً من التعادل (6.5 – 6.7).',
+                specialNote: 'عند فساد الحليب تحوّل البكتيريا سكر اللاكتوز إلى حمض اللاكتيك فينخفض pH ويتخثر الحليب.'
+            }
+        ];
+
+        // =========================================================================
+        // 2. أسئلة وضع التحديات التفاعلية (5 أسئلة علمية دقيقة)
+        // =========================================================================
+        const QUIZ_QUESTIONS = [
+            {
+                topic: 'التحلل المائي للأملاح',
+                question: 'عند إذابة ملح كلوريد الأمونيوم (NH₄Cl) النقي في الماء المقطر عند 25°C، ما طبيعة المحلول الناتج ولماذا؟',
+                options: [
+                    'متعادل (pH = 7.0) لأن جميع الأملاح متعادلة',
+                    'حمضي (pH ≈ 5.1) بسبب تميّؤ كاتيون الأمونيوم NH₄⁺ وإنتاجه لأيونات H₃O⁺',
+                    'قاعدي (pH ≈ 9.0) بسبب تميّؤ أنيون الكلوريد Cl⁻',
+                    'لا يمكن قياس pH له حتى بعد إذابته في الماء'
+                ],
+                correctIndex: 1,
+                explanation: 'كلوريد الأمونيوم مشتق من قاعدة ضعيفة (NH₃) وحمض قوي (HCl)؛ يتميّأ أيون NH₄⁺ في الماء مانحاً بروتوناً للماء، فيرتفع تركيز [H₃O⁺] ويصبح المحلول حمضياً.'
+            },
+            {
+                topic: 'المواد الصلبة وقياس pH',
+                question: 'لماذا لا نمنح بلورات حمض الستريك الصلبة الجافة C₆H₈O₇(s) قيمة pH مباشرة قبل إذابتها في الماء؟',
+                options: [
+                    'لأن حمض الستريك قاعدة قوية في الحالة الصلبة',
+                    'لأن مقياس pH يعبر عن تركيز أيونات الهيدرونيوم [H₃O⁺] في محلول مائي',
+                    'لأن المواد الصلبة دائماً متعادلة وقيمتها 7.0',
+                    'لأن درجة حرارتها تكون أعلى من 100°C'
+                ],
+                correctIndex: 1,
+                explanation: 'يُعرَّف الرقم الهيدروجيني بأنه pH = -log[H₃O⁺] في المحاليل المائية؛ ففي الحالة الصلبة الجافة لا توجد أيونات هيدرونيوم حرة مذابة في الماء.'
+            },
+            {
+                topic: 'قوة الحمض مقابل تركيزه',
+                question: 'لدينا محلولان مائيان بتركيز متساوٍ (0.10 M) عند 25°C: حمض الهيدروكلوريك (HCl) وحمض الأسيتيك (CH₃COOH). أيهما له قيمة pH أقل؟',
+                options: [
+                    'حمض الأسيتيك (pH ≈ 2.9) لأنه حمض عضوي',
+                    'لهما نفس قيمة pH تماماً لتساوي التركيز',
+                    'حمض الهيدروكلوريك (pH = 1.0) لأنه حمض قوي يتأين كلياً في الماء',
+                    'كلاهما متعادل عند هذا التركيز'
+                ],
+                correctIndex: 2,
+                explanation: 'يتأين HCl كلياً منتجاً 0.10 M من [H₃O⁺] (pH = 1.0)، بينما يتأين CH₃COOH جزئياً فقط (pH ≈ 2.9)، وكلما زاد تركيز [H₃O⁺] انخفضت قيمة pH.'
+            },
+            {
+                topic: 'التحلل المائي للأنيونات',
+                question: 'عند اختبار محلول أسيتات الصوديوم CH₃COONa (0.10 M) بكاشف الدليل العام، يتحول اللون إلى الأزرق السماوي (pH ≈ 8.9). ما التفسير العلمي الصحيح؟',
+                options: [
+                    'تميّؤ أنيون الأسيتات CH₃COO⁻ مع الماء منتجاً أيونات الهيدروكسيد OH⁻',
+                    'تميّؤ كاتيون الصوديوم Na⁺ منتجاً غاز الهيدروجين',
+                    'تلوث المحلول بحمض الكبريتيك',
+                    'أسيتات الصوديوم مركب غير قابل للذوبان في الماء'
+                ],
+                correctIndex: 0,
+                explanation: 'أنيون الأسيتات هو القاعدة المرافقة لحمض الأسيتيك الضعيف؛ لذا يتفاعل مع الماء منتجاً CH₃COOH وأيونات OH⁻ التي تجعل الوسط قاعدياً.'
+            },
+            {
+                topic: 'المركبات الجزيئية في الماء',
+                question: 'إذا أذبنا بلورات السكروز النقية C₁₂H₂₂O₁₁(s) في الماء المقطر عند 25°C، فماذا نتوقع لقيمة pH ولون ورقة تباع الشمس؟',
+                options: [
+                    'حمضي (pH ≈ 3.0) ويحمرّ ورق تباع الشمس الأزرق',
+                    'قاعدي (pH ≈ 10.0) ويزرقّ ورق تباع الشمس الأحمر',
+                    'متعادل (pH = 7.0) ولا يتغير لون ورقتي تباع الشمس الحمراء أو الزرقاء',
+                    'ينفجر الكأس نتيجة تفاعل السكروز مع الماء'
+                ],
+                correctIndex: 2,
+                explanation: 'السكروز مركب تساهمي جزيئي يذوب في الماء دون أن يتأين إلى أيونات H₃O⁺ أو OH⁻، فيبقى المحلول متعادلاً (pH = 7.0).'
+            }
+        ];
+
+        // =========================================================================
+        // 3. إدارة حالة التطبيق والصوت (Web Audio API)
+        // =========================================================================
+        const appState = {
+            selectedGroup: 'all',
+            searchQuery: '',
+            currentMaterial: CHEMICAL_MATERIALS.find(m => m.id === 'pure_water') || CHEMICAL_MATERIALS[0],
+            isDissolved: true,       // للمواد الصلبة: false قبل الإذابة، true بعد الإذابة
+            indicatorAdded: false,
+            litmusTested: null,      // 'red' | 'blue' | null
+            soundEnabled: true,
+            mode: 'lab',
+            quizIndex: 0,
+            quizScore: 0,
+            quizAnswered: false
+        };
+
+        let audioCtx = null;
+
+        function playSoundEffect(type) {
+            if (!appState.soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContextClass();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'select') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(680, now + 0.09);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } else if (type === 'drop') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(780, now);
+                    osc.frequency.exponentialRampToValueAtTime(340, now + 0.14);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'dissolve') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.exponentialRampToValueAtTime(640, now + 0.25);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                    osc.start(now);
+                    osc.stop(now + 0.26);
+                } else if (type === 'correct') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.1);
+                    osc.frequency.setValueAtTime(783.99, now + 0.2);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(165, now + 0.22);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                    osc.start(now);
+                    osc.stop(now + 0.24);
+                }
+            } catch (err) {
+                // تجاهل أخطاء الصوت في المتصفحات المقيدة
+            }
+        }
+
+        function toggleSound() {
+            appState.soundEnabled = !appState.soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            const label = document.getElementById('sound-label');
+            if (appState.soundEnabled) {
+                icon.textContent = '🔊';
+                label.textContent = 'الصوت مفعل';
+                playSoundEffect('select');
+            } else {
+                icon.textContent = '🔇';
+                label.textContent = 'الصوت مكتوم';
+            }
+        }
+
+        // =========================================================================
+        // 4. محرك المختبر ثلاثي الأبعاد (Three.js)
+        // =========================================================================
+        let scene, camera, renderer, labGroup;
+        let liquidMesh, liquidMaterial, meniscusMesh;
+        let solidPileGroup, dropperGroup, litmusStripGroup, litmusTopMat, litmusBottomMat;
+        let fallingDrops = [];
+        let bubbles = [];
+
+        let targetLiquidColor = new THREE.Color(0xbae6fd);
+        let currentLiquidColor = new THREE.Color(0xbae6fd);
+
+        let dropperTargetY = 2.6;
+        let litmusTargetY = 2.9;
+        let litmusVisible = false;
+
+        // التحكم بالكاميرا (تدوير وتكبير)
+        let isDragging = false;
+        let prevPointer = { x: 0, y: 0 };
+        let cameraSpherical = { radius: 6.2, theta: 0.35, phi: 1.05 };
+
+        function initThreeLab() {
+            const container = document.getElementById('canvas-container');
+            const canvas = document.getElementById('lab-canvas');
+            if (!container || !canvas || typeof THREE === 'undefined') return;
+
+            scene = new THREE.Scene();
+
+            const width = container.clientWidth || 400;
+            const height = container.clientHeight || 350;
+            camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+            updateCameraTransform();
+
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+            // الإضاءة المستقبلية للمختبر
+            const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.85);
+            scene.add(ambientLight);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 1.1);
+            keyLight.position.set(4, 7, 5);
+            scene.add(keyLight);
+
+            const rimLight = new THREE.PointLight(0x38bdf8, 1.2, 15);
+            rimLight.position.set(-4, 3, -3);
+            scene.add(rimLight);
+
+            labGroup = new THREE.Group();
+            scene.add(labGroup);
+
+            // 1. قاعدة المختبر المضيئة
+            const baseGeo = new THREE.CylinderGeometry(2.1, 2.35, 0.24, 48);
+            const baseMat = new THREE.MeshStandardMaterial({
+                color: 0x0f172a,
+                metalness: 0.7,
+                roughness: 0.25
+            });
+            const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+            baseMesh.position.y = -1.55;
+            labGroup.add(baseMesh);
+
+            const neonRingGeo = new THREE.TorusGeometry(2.12, 0.03, 16, 64);
+            const neonRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+            const neonRing = new THREE.Mesh(neonRingGeo, neonRingMat);
+            neonRing.rotation.x = Math.PI / 2;
+            neonRing.position.y = -1.43;
+            labGroup.add(neonRing);
+
+            // 2. الكأس الزجاجي المدرج (Beaker)
+            const beakerRadius = 1.15;
+            const beakerHeight = 2.65;
+            const beakerGeo = new THREE.CylinderGeometry(beakerRadius, beakerRadius * 0.96, beakerHeight, 48, 1, true);
+            const beakerMat = new THREE.MeshPhysicalMaterial({
+                color: 0xe0f2fe,
+                transparent: true,
+                opacity: 0.24,
+                roughness: 0.08,
+                metalness: 0.05,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const beakerMesh = new THREE.Mesh(beakerGeo, beakerMat);
+            beakerMesh.position.y = -0.1;
+            labGroup.add(beakerMesh);
+
+            // قاعدة الكأس الزجاجية
+            const beakerBottomGeo = new THREE.CylinderGeometry(beakerRadius * 0.96, beakerRadius * 0.96, 0.08, 48);
+            const beakerBottomMesh = new THREE.Mesh(beakerBottomGeo, beakerMat);
+            beakerBottomMesh.position.y = -1.41;
+            labGroup.add(beakerBottomMesh);
+
+            // حافة الكأس العلوية
+            const rimGeo = new THREE.TorusGeometry(beakerRadius, 0.035, 16, 48);
+            const rimMat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.55 });
+            const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+            rimMesh.rotation.x = Math.PI / 2;
+            rimMesh.position.y = 1.22;
+            labGroup.add(rimMesh);
+
+            // خطوط التدريج على الكأس
+            const tickMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.65 });
+            for (let i = 1; i <= 5; i++) {
+                const tickW = i % 2 === 0 ? 0.36 : 0.22;
+                const tickGeo = new THREE.BoxGeometry(tickW, 0.02, 0.02);
+                const tick = new THREE.Mesh(tickGeo, tickMat);
+                tick.position.set(0, -1.2 + i * 0.42, beakerRadius * 0.98);
+                labGroup.add(tick);
+            }
+
+            // 3. السائل داخل الكأس
+            const liquidHeight = 1.65;
+            const liquidGeo = new THREE.CylinderGeometry(beakerRadius * 0.92, beakerRadius * 0.9, liquidHeight, 44);
+            liquidMaterial = new THREE.MeshPhysicalMaterial({
+                color: currentLiquidColor,
+                transparent: true,
+                opacity: 0.78,
+                roughness: 0.15,
+                metalness: 0.05
+            });
+            liquidMesh = new THREE.Mesh(liquidGeo, liquidMaterial);
+            liquidMesh.position.y = -0.55;
+            labGroup.add(liquidMesh);
+
+            const meniscusGeo = new THREE.CircleGeometry(beakerRadius * 0.92, 44);
+            const meniscusMat = new THREE.MeshBasicMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.22
+            });
+            meniscusMesh = new THREE.Mesh(meniscusGeo, meniscusMat);
+            meniscusMesh.rotation.x = -Math.PI / 2;
+            meniscusMesh.position.y = -0.55 + liquidHeight / 2 + 0.005;
+            labGroup.add(meniscusMesh);
+
+            // 4. مجموعة البلورات/المسحوق الصلب (تظهر للمجموعة الخامسة قبل الإذابة)
+            solidPileGroup = new THREE.Group();
+            const crystalGeo = new THREE.DodecahedronGeometry(0.14, 0);
+            const crystalMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                roughness: 0.35,
+                metalness: 0.1
+            });
+            for (let i = 0; i < 28; i++) {
+                const crystal = new THREE.Mesh(crystalGeo, crystalMat);
+                const angle = (i / 28) * Math.PI * 6;
+                const r = (i / 28) * 0.72;
+                crystal.position.set(
+                    Math.cos(angle) * r,
+                    -1.26 + (1 - r / 0.8) * 0.26 + (Math.random() * 0.06),
+                    Math.sin(angle) * r
+                );
+                crystal.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+                crystal.scale.setScalar(0.75 + Math.random() * 0.65);
+                solidPileGroup.add(crystal);
+            }
+            solidPileGroup.visible = false;
+            labGroup.add(solidPileGroup);
+
+            // 5. قطارة الدليل العام ثلاثية الأبعاد
+            dropperGroup = new THREE.Group();
+            const tubeGeo = new THREE.CylinderGeometry(0.11, 0.05, 0.95, 24);
+            const tubeMat = new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.65 });
+            const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+            dropperGroup.add(tubeMesh);
+
+            const bulbGeo = new THREE.SphereGeometry(0.19, 24, 24);
+            const bulbMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.4 });
+            const bulbMesh = new THREE.Mesh(bulbGeo, bulbMat);
+            bulbMesh.position.y = 0.56;
+            dropperGroup.add(bulbMesh);
+
+            dropperGroup.position.set(0, dropperTargetY, 0);
+            labGroup.add(dropperGroup);
+
+            // 6. شريط ورقة تباع الشمس (منقسم لجزء علوي جاف وجزء سفلي مغمور يتغير لونه)
+            litmusStripGroup = new THREE.Group();
+            litmusTopMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.7 });
+            litmusBottomMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.7 });
+
+            const topPart = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.75, 0.025), litmusTopMat);
+            topPart.position.y = 0.375;
+            const bottomPart = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.75, 0.025), litmusBottomMat);
+            bottomPart.position.y = -0.375;
+
+            litmusStripGroup.add(topPart);
+            litmusStripGroup.add(bottomPart);
+            litmusStripGroup.position.set(0.32, litmusTargetY, 0.15);
+            litmusStripGroup.rotation.z = -0.14;
+            litmusStripGroup.visible = false;
+            labGroup.add(litmusStripGroup);
+
+            // 7. فقاعات متحركة لطيفة داخل السائل
+            const bubbleGeo = new THREE.SphereGeometry(0.03, 12, 12);
+            const bubbleMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 });
+            for (let i = 0; i < 16; i++) {
+                const b = new THREE.Mesh(bubbleGeo, bubbleMat);
+                resetBubble(b);
+                b.position.y = -1.2 + Math.random() * 1.4;
+                bubbles.push(b);
+                labGroup.add(b);
+            }
+
+            setupCanvasInteractions(container);
+            window.addEventListener('resize', onWindowResize);
+            animateLabScene();
+        }
+
+        function resetBubble(bubble) {
+            const angle = Math.random() * Math.PI * 2;
+            const radius = Math.random() * 0.78;
+            bubble.position.set(Math.cos(angle) * radius, -1.25, Math.sin(angle) * radius);
+            bubble.userData.speed = 0.004 + Math.random() * 0.007;
+        }
+
+        function updateCameraTransform() {
+            if (!camera) return;
+            const { radius, theta, phi } = cameraSpherical;
+            camera.position.x = radius * Math.sin(phi) * Math.sin(theta);
+            camera.position.y = radius * Math.cos(phi);
+            camera.position.z = radius * Math.sin(phi) * Math.cos(theta);
+            camera.lookAt(0, -0.15, 0);
+        }
+
+        function setupCanvasInteractions(container) {
+            container.addEventListener('pointerdown', (e) => {
+                isDragging = true;
+                prevPointer = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - prevPointer.x;
+                const dy = e.clientY - prevPointer.y;
+                prevPointer = { x: e.clientX, y: e.clientY };
+
+                cameraSpherical.theta -= dx * 0.008;
+                cameraSpherical.phi = Math.max(0.42, Math.min(1.42, cameraSpherical.phi - dy * 0.006));
+                updateCameraTransform();
+            });
+
+            window.addEventListener('pointerup', () => { isDragging = false; });
+            window.addEventListener('pointercancel', () => { isDragging = false; });
+
+            container.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                cameraSpherical.radius = Math.max(4.0, Math.min(9.0, cameraSpherical.radius + e.deltaY * 0.004));
+                updateCameraTransform();
+            }, { passive: false });
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            if (!container || !renderer || !camera) return;
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (w > 0 && h > 0) {
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
+            }
+        }
+
+        function spawnIndicatorDrops() {
+            if (!labGroup) return;
+            const dropGeo = new THREE.SphereGeometry(0.065, 16, 16);
+            const dropMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.5 });
+
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    const drop = new THREE.Mesh(dropGeo, dropMat);
+                    drop.position.set(0, 1.45, 0);
+                    labGroup.add(drop);
+                    fallingDrops.push(drop);
+                    playSoundEffect('drop');
+                }, i * 180);
+            }
+        }
+
+        function animateLabScene() {
+            requestAnimationFrame(animateLabScene);
+            if (!renderer || !scene || !camera) return;
+
+            // تدرج ناعم للون السائل
+            currentLiquidColor.lerp(targetLiquidColor, 0.08);
+            if (liquidMaterial) {
+                liquidMaterial.color.copy(currentLiquidColor);
+            }
+
+            // تحريك القطارة
+            if (dropperGroup) {
+                dropperGroup.position.y += (dropperTargetY - dropperGroup.position.y) * 0.1;
+            }
+
+            // تحريك القطرات الساقطة
+            for (let i = fallingDrops.length - 1; i >= 0; i--) {
+                const d = fallingDrops[i];
+                d.position.y -= 0.065;
+                if (d.position.y <= 0.25) {
+                    labGroup.remove(d);
+                    fallingDrops.splice(i, 1);
+                }
+            }
+
+            // تحريك ورقة تباع الشمس
+            if (litmusStripGroup && litmusVisible) {
+                litmusStripGroup.position.y += (litmusTargetY - litmusStripGroup.position.y) * 0.1;
+            }
+
+            // حركة الفقاعات داخل السائل
+            const showLiquids = !appState.currentMaterial.isSolid || appState.isDissolved;
+            bubbles.forEach((b) => {
+                b.visible = showLiquids;
+                if (showLiquids) {
+                    b.position.y += b.userData.speed;
+                    if (b.position.y > 0.2) {
+                        resetBubble(b);
+                    }
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        // =========================================================================
+        // 5. منطق التصفية، البحث، واختيار المواد الـ 36
+        // =========================================================================
+        function getFilteredMaterials() {
+            return CHEMICAL_MATERIALS.filter((mat) => {
+                const matchesGroup = appState.selectedGroup === 'all' || mat.group === appState.selectedGroup;
+                if (!matchesGroup) return false;
+
+                const q = appState.searchQuery.trim().toLowerCase();
+                if (!q) return true;
+
+                return (
+                    mat.name.toLowerCase().includes(q) ||
+                    mat.formula.toLowerCase().includes(q) ||
+                    mat.classLabel.toLowerCase().includes(q) ||
+                    mat.ph.toFixed(1).includes(q)
+                );
+            });
+        }
+
+        function renderGroupFilters() {
+            const container = document.getElementById('group-filters');
+            if (!container) return;
+            container.innerHTML = '';
+
+            MATERIAL_GROUPS.forEach((grp) => {
+                const isSelected = appState.selectedGroup === grp.id;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => {
+                    appState.selectedGroup = grp.id;
+                    playSoundEffect('select');
+                    renderGroupFilters();
+                    renderMaterialsList();
+                };
+                btn.className = `btn-interactive px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition cursor-pointer ${
+                    isSelected
+                        ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200 shadow-sm shadow-cyan-500/20'
+                        : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-600'
+                }`;
+                btn.textContent = `${grp.icon} ${grp.title}`;
+                container.appendChild(btn);
+            });
+        }
+
+        function renderMaterialsList() {
+            const listContainer = document.getElementById('materials-list');
+            const countBadge = document.getElementById('materials-count-badge');
+            if (!listContainer) return;
+
+            const filtered = getFilteredMaterials();
+            if (countBadge) {
+                countBadge.textContent = `${filtered.length} من 36 مادة`;
+            }
+
+            listContainer.innerHTML = '';
+
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-8 px-4 bg-slate-950/60 rounded-2xl border border-slate-800 text-xs text-slate-400">
+                        لا توجد مادة مطابقة لعبارة البحث الحالية. جرّب البحث باسم آخر أو اختر "الكل".
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach((mat) => {
+                const isActive = appState.currentMaterial.id === mat.id;
+                const badgeColor = mat.isSolid
+                    ? 'text-purple-300 bg-purple-500/15 border-purple-500/30'
+                    : mat.classification === 'acid'
+                    ? 'text-rose-300 bg-rose-500/15 border-rose-500/30'
+                    : mat.classification === 'base'
+                    ? 'text-blue-300 bg-blue-500/15 border-blue-500/30'
+                    : 'text-teal-300 bg-teal-500/15 border-teal-500/30';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => selectMaterial(mat.id);
+                btn.className = `btn-interactive w-full text-right p-2.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer ${
+                    isActive
+                        ? 'bg-cyan-500/20 border-cyan-400 shadow-md shadow-cyan-500/15'
+                        : 'bg-slate-900/75 border-slate-800 hover:border-slate-600'
+                }`;
+
+                btn.innerHTML = `
+                    <div class="min-w-0 flex-1 pointer-events-none">
+                        <div class="text-xs font-extrabold text-white truncate">${mat.name}</div>
+                        <div class="text-[10px] text-slate-400 truncate mt-0.5">${mat.formula}</div>
+                    </div>
+                    <div class="flex flex-col items-end gap-1 shrink-0 pointer-events-none">
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${badgeColor}">
+                            ${mat.isSolid ? 'صلب' : `pH ${mat.ph.toFixed(1)}`}
+                        </span>
+                    </div>
+                `;
+                listContainer.appendChild(btn);
+            });
+        }
+
+        function handleSearchInput(val) {
+            appState.searchQuery = val;
+            const clearBtn = document.getElementById('btn-clear-search');
+            if (clearBtn) {
+                clearBtn.classList.toggle('hidden', val.trim().length === 0);
+            }
+            renderMaterialsList();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('search-input');
+            if (input) input.value = '';
+            handleSearchInput('');
+        }
+
+        function navigateMaterial(step) {
+            const currentIndex = CHEMICAL_MATERIALS.findIndex(m => m.id === appState.currentMaterial.id);
+            const nextIndex = (currentIndex + step + CHEMICAL_MATERIALS.length) % CHEMICAL_MATERIALS.length;
+            selectMaterial(CHEMICAL_MATERIALS[nextIndex].id);
+        }
+
+        function selectMaterial(materialId) {
+            const found = CHEMICAL_MATERIALS.find(m => m.id === materialId);
+            if (!found) return;
+
+            appState.currentMaterial = found;
+            // إذا كانت المادة صلبة نعرضها أولاً في حالتها الصلبة قبل الإذابة
+            appState.isDissolved = !found.isSolid;
+            appState.indicatorAdded = false;
+            appState.litmusTested = null;
+
+            litmusVisible = false;
+            if (litmusStripGroup) litmusStripGroup.visible = false;
+            dropperTargetY = 2.6;
+
+            playSoundEffect('select');
+            renderMaterialsList();
+            syncLabUIAnd3D();
+        }
+
+        // إذابة المادة الصلبة في الماء المقطر عند 25°C
+        function dissolveCurrentSolid() {
+            const mat = appState.currentMaterial;
+            if (!mat.isSolid || appState.isDissolved) return;
+
+            appState.isDissolved = true;
+            playSoundEffect('dissolve');
+            syncLabUIAnd3D();
+        }
+
+        // إضافة كاشف الدليل العام
+        function addUniversalIndicator() {
+            const mat = appState.currentMaterial;
+            if (mat.isSolid && !appState.isDissolved) return;
+
+            appState.indicatorAdded = true;
+            dropperTargetY = 1.95;
+            spawnIndicatorDrops();
+            syncLabUIAnd3D();
+        }
+
+        // غمس ورقة تباع الشمس الحمراء أو الزرقاء
+        function dipLitmusPaper(paperColor) {
+            const mat = appState.currentMaterial;
+            if (mat.isSolid && !appState.isDissolved) return;
+
+            appState.litmusTested = paperColor;
+            litmusVisible = true;
+            if (litmusStripGroup) {
+                litmusStripGroup.visible = true;
+                litmusStripGroup.position.y = 2.5;
+            }
+            litmusTargetY = 0.45;
+            playSoundEffect('drop');
+
+            // تحديد لون الورقة قبل وبعد الغمس
+            const dryHex = paperColor === 'red' ? 0xef4444 : 0x3b82f6;
+            let wetHex = dryHex;
+            let resultSentence = '';
+
+            if (mat.classification === 'acid') {
+                wetHex = 0xef4444;
+                resultSentence = paperColor === 'blue'
+                    ? 'تحوّل الجزء المغمور من ورقة تباع الشمس الزرقاء إلى اللون الأحمر؛ مما يؤكد الطبيعة الحمضية للمحلول.'
+                    : 'بقيت ورقة تباع الشمس الحمراء حمراء اللون؛ مما يتوافق مع الوسط الحمضي للمحلول.';
+            } else if (mat.classification === 'base') {
+                wetHex = 0x3b82f6;
+                resultSentence = paperColor === 'red'
+                    ? 'تحوّل الجزء المغمور من ورقة تباع الشمس الحمراء إلى اللون الأزرق؛ مما يؤكد الطبيعة القاعدية للمحلول.'
+                    : 'بقيت ورقة تباع الشمس الزرقاء زرقاء اللون؛ مما يتوافق مع الوسط القاعدي للمحلول.';
+            } else {
+                wetHex = dryHex;
+                resultSentence = `لم يتغير لون ورقة تباع الشمس ${paperColor === 'red' ? 'الحمراء' : 'الزرقاء'}؛ لأن المحلول متعادل (pH = 7.0).`;
+            }
+
+            if (litmusTopMat) litmusTopMat.color.setHex(dryHex);
+            if (litmusBottomMat) litmusBottomMat.color.setHex(wetHex);
+
+            const litmusTextEl = document.getElementById('litmus-result-text');
+            if (litmusTextEl) litmusTextEl.textContent = resultSentence;
+        }
+
+        // إعادة التجربة للمادة الحالية
+        function resetCurrentExperiment() {
+            const mat = appState.currentMaterial;
+            appState.isDissolved = !mat.isSolid;
+            appState.indicatorAdded = false;
+            appState.litmusTested = null;
+            litmusVisible = false;
+            if (litmusStripGroup) litmusStripGroup.visible = false;
+            dropperTargetY = 2.6;
+
+            playSoundEffect('select');
+            syncLabUIAnd3D();
+        }
+
+        // مزامنة جميع عناصر الواجهة والمشهد ثلاثي الأبعاد مع الحالة الحالية
+        function syncLabUIAnd3D() {
+            const mat = appState.currentMaterial;
+            const globalIdx = CHEMICAL_MATERIALS.findIndex(m => m.id === mat.id) + 1;
+
+            // مؤشر الترتيب
+            const indexInd = document.getElementById('material-index-indicator');
+            if (indexInd) indexInd.textContent = `${globalIdx} / ${CHEMICAL_MATERIALS.length}`;
+
+            // تحديث المشهد ثلاثي الأبعاد (صلب مقابل سائل)
+            const isSolidStateNow = mat.isSolid && !appState.isDissolved;
+            if (solidPileGroup && liquidMesh && meniscusMesh) {
+                solidPileGroup.visible = isSolidStateNow;
+                liquidMesh.visible = !isSolidStateNow;
+                meniscusMesh.visible = !isSolidStateNow;
+            }
+
+            if (!isSolidStateNow) {
+                const activeHex = appState.indicatorAdded ? mat.indicatorColor : mat.naturalColor;
+                targetLiquidColor.setHex(activeHex);
+            }
+
+            // شريط الحالة أعلى منصة العرض
+            const stageTitle = document.getElementById('stage-material-title');
+            if (stageTitle) {
+                stageTitle.textContent = isSolidStateNow ? `${mat.name} (حالة صلبة)` : mat.name;
+            }
+
+            const indicatorBadge = document.getElementById('stage-indicator-badge');
+            if (indicatorBadge) {
+                if (isSolidStateNow) {
+                    indicatorBadge.textContent = 'الحالة: صلب (أذب أولاً)';
+                    indicatorBadge.className = 'text-[11px] font-bold bg-purple-500/20 border border-purple-400/40 text-purple-200 px-2.5 py-1.5 rounded-xl shrink-0';
+                } else if (appState.indicatorAdded) {
+                    indicatorBadge.textContent = `الكاشف: ${mat.indicatorColorName}`;
+                    indicatorBadge.className = 'text-[11px] font-bold bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 px-2.5 py-1.5 rounded-xl shrink-0';
+                } else {
+                    indicatorBadge.textContent = 'الكاشف: غير مضاف';
+                    indicatorBadge.className = 'text-[11px] font-bold bg-slate-950/85 border border-slate-700 text-slate-300 px-2.5 py-1.5 rounded-xl shrink-0';
+                }
+            }
+
+            // إظهار أو إخفاء شريط إذابة المادة الصلبة
+            const solidBanner = document.getElementById('solid-dissolve-banner');
+            if (solidBanner) {
+                solidBanner.classList.toggle('hidden', !isSolidStateNow);
+            }
+
+            // تفعيل أو تعطيل أزرار الكواشف حسب الحالة (صلب جاف أم محلول مائي)
+            const btnIndicator = document.getElementById('btn-add-indicator');
+            const btnRed = document.getElementById('btn-litmus-red');
+            const btnBlue = document.getElementById('btn-litmus-blue');
+            [btnIndicator, btnRed, btnBlue].forEach((b) => {
+                if (b) b.disabled = isSolidStateNow;
+            });
+
+            // تحديث البطاقة العلمية
+            document.getElementById('card-group-badge').textContent = mat.groupName;
+            document.getElementById('card-material-name').textContent = mat.name;
+            document.getElementById('card-formula').textContent = mat.formula;
+            document.getElementById('card-concentration').textContent = mat.concentration;
+            document.getElementById('card-temperature').textContent = mat.temperature;
+            document.getElementById('card-explanation').textContent = mat.explanation;
+            document.getElementById('card-special-note').innerHTML = `💡 <strong>ملاحظة كيميائية:</strong> ${mat.specialNote}`;
+
+            // شارة التصنيف
+            const classBadge = document.getElementById('card-classification-badge');
+            if (isSolidStateNow) {
+                classBadge.textContent = '🧊 مادة صلبة (تتطلب إذابة)';
+                classBadge.className = 'inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-200 border border-purple-500/40';
+            } else if (mat.classification === 'acid') {
+                classBadge.textContent = `🔴 ${mat.classLabel}`;
+                classBadge.className = 'inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-200 border border-rose-500/40';
+            } else if (mat.classification === 'base') {
+                classBadge.textContent = `🔵 ${mat.classLabel}`;
+                classBadge.className = 'inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-200 border border-blue-500/40';
+            } else {
+                classBadge.textContent = `⚖️ ${mat.classLabel}`;
+                classBadge.className = 'inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-1 rounded-lg bg-teal-500/20 text-teal-200 border border-teal-500/40';
+            }
+
+            // لون الدليل العام المتوقع
+            document.getElementById('card-indicator-swatch').style.backgroundColor = mat.indicatorHex;
+            document.getElementById('card-indicator-color-name').textContent = mat.indicatorColorName;
+
+            // مقياس الرقم الهيدروجيني (0 إلى 14)
+            const phDisplay = document.getElementById('ph-numeric-display');
+            const phPointer = document.getElementById('ph-pointer');
+            const phPointerLabel = document.getElementById('ph-pointer-label');
+
+            if (isSolidStateNow) {
+                phDisplay.textContent = 'غير معرّف (صلب)';
+                phDisplay.className = 'text-sm font-black text-purple-300';
+                phPointer.style.right = '50%';
+                phPointerLabel.textContent = 'صلب';
+            } else {
+                phDisplay.textContent = `≈ ${mat.ph.toFixed(1)}`;
+                phDisplay.className = mat.classification === 'acid'
+                    ? 'text-xl font-black font-mono text-rose-400'
+                    : mat.classification === 'base'
+                    ? 'text-xl font-black font-mono text-blue-400'
+                    : 'text-xl font-black font-mono text-teal-300';
+
+                // في شريط RTL، 0 على اليمين (0%) و 14 على اليسار (100%)
+                const percent = Math.max(0, Math.min(100, (mat.ph / 14) * 100));
+                phPointer.style.right = `${percent}%`;
+                phPointerLabel.textContent = mat.ph.toFixed(1);
+            }
+
+            // رسالة ورقة تباع الشمس الافتراضية إذا لم تُختبر بعد
+            if (!appState.litmusTested) {
+                const litmusTextEl = document.getElementById('litmus-result-text');
+                if (litmusTextEl) {
+                    litmusTextEl.textContent = isSolidStateNow
+                        ? 'أذب المادة الصلبة في الماء أولاً لتتمكن من اختبار المحلول بورق تباع الشمس.'
+                        : 'اختبر المحلول بورقة تباع الشمس الحمراء أو الزرقاء لملاحظة تغير اللون.';
+                }
+            }
+        }
+
+        // =========================================================================
+        // 6. منطق التبديل بين المختبر ووضع التحديات التفاعلية
+        // =========================================================================
+        function switchAppMode(targetMode) {
+            appState.mode = targetMode;
+            const labView = document.getElementById('lab-view');
+            const quizView = document.getElementById('quiz-view');
+            const btnLab = document.getElementById('btn-mode-lab');
+            const btnQuiz = document.getElementById('btn-mode-quiz');
+
+            playSoundEffect('select');
+
+            if (targetMode === 'lab') {
+                labView.classList.remove('hidden');
+                quizView.classList.add('hidden');
+                btnLab.className = 'btn-interactive px-3.5 py-2 rounded-xl text-xs font-extrabold bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/25 cursor-pointer';
+                btnQuiz.className = 'btn-interactive px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-amber-500/40 flex items-center gap-1.5 cursor-pointer';
+                setTimeout(onWindowResize, 50);
+            } else {
+                labView.classList.add('hidden');
+                quizView.classList.remove('hidden');
+                btnQuiz.className = 'btn-interactive px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-400 text-slate-950 shadow-md shadow-amber-400/25 flex items-center gap-1.5 cursor-pointer';
+                btnLab.className = 'btn-interactive px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600 cursor-pointer';
+                renderQuizQuestion();
+            }
+        }
+
+        function renderQuizQuestion() {
+            const qContainer = document.getElementById('quiz-question-container');
+            const rContainer = document.getElementById('quiz-result-container');
+
+            if (appState.quizIndex >= QUIZ_QUESTIONS.length) {
+                qContainer.classList.add('hidden');
+                rContainer.classList.remove('hidden');
+                document.getElementById('quiz-final-score').textContent = `${appState.quizScore} / 50`;
+
+                const summaryEl = document.getElementById('quiz-final-summary');
+                const titleEl = document.getElementById('quiz-final-title');
+                const emojiEl = document.getElementById('quiz-final-emoji');
+
+                if (appState.quizScore === 50) {
+                    emojiEl.textContent = '🏆';
+                    titleEl.textContent = 'علامة كاملة! خبير كيمياء المحاليل';
+                    summaryEl.textContent = 'أتقنت التمييز بين الأحماض والقواعد القوية والضعيفة، وفهمت التحلل المائي للأملاح وشروط قياس المواد الصلبة.';
+                } else if (appState.quizScore >= 30) {
+                    emojiEl.textContent = '🌟';
+                    titleEl.textContent = 'أداء رائع جداً!';
+                    summaryEl.textContent = 'لديك أساس كيميائي ممتاز. يمكنك العودة للمختبر لاستكشاف بقية المواد الـ 36 وتعميق فهمك.';
+                } else {
+                    emojiEl.textContent = '🔬';
+                    titleEl.textContent = 'بداية جيدة، واصل الاستكشاف!';
+                    summaryEl.textContent = 'جرّب اختبار الأملاح والمواد الصلبة في المختبر التفاعلي ثم أعد التحدي لتحقيق نتيجة أعلى.';
+                }
+                return;
+            }
+
+            qContainer.classList.remove('hidden');
+            rContainer.classList.add('hidden');
+            appState.quizAnswered = false;
+
+            const currentQ = QUIZ_QUESTIONS[appState.quizIndex];
+            document.getElementById('quiz-progress-text').textContent = `السؤال ${appState.quizIndex + 1} من ${QUIZ_QUESTIONS.length}`;
+            document.getElementById('quiz-topic-tag').textContent = currentQ.topic;
+            document.getElementById('quiz-progress-bar').style.width = `${((appState.quizIndex + 1) / QUIZ_QUESTIONS.length) * 100}%`;
+            document.getElementById('quiz-question-text').textContent = currentQ.question;
+
+            const feedbackBox = document.getElementById('quiz-feedback-box');
+            feedbackBox.classList.add('hidden');
+
+            const nextBtn = document.getElementById('btn-next-question');
+            nextBtn.classList.add('hidden');
+            nextBtn.textContent = appState.quizIndex === QUIZ_QUESTIONS.length - 1 ? 'عرض النتيجة النهائية 🏁' : 'السؤال التالي ⬅️';
+
+            const optionsGrid = document.getElementById('quiz-options-grid');
+            optionsGrid.innerHTML = '';
+
+            currentQ.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => submitQuizAnswer(idx);
+                btn.className = 'btn-interactive text-right p-4 rounded-2xl bg-slate-900/85 hover:bg-slate-800 border border-slate-700 hover:border-cyan-400 text-xs sm:text-sm font-bold text-slate-100 leading-relaxed cursor-pointer';
+                btn.textContent = optText;
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function submitQuizAnswer(selectedIdx) {
+            if (appState.quizAnswered) return;
+            appState.quizAnswered = true;
+
+            const currentQ = QUIZ_QUESTIONS[appState.quizIndex];
+            const isCorrect = selectedIdx === currentQ.correctIndex;
+            const optionButtons = document.getElementById('quiz-options-grid').querySelectorAll('button');
+
+            optionButtons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === currentQ.correctIndex) {
+                    btn.className = 'text-right p-4 rounded-2xl bg-emerald-500/25 border-2 border-emerald-400 text-xs sm:text-sm font-extrabold text-emerald-200 leading-relaxed';
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = 'text-right p-4 rounded-2xl bg-rose-500/25 border-2 border-rose-400 text-xs sm:text-sm font-extrabold text-rose-200 leading-relaxed';
+                } else {
+                    btn.className = 'text-right p-4 rounded-2xl bg-slate-950/60 border border-slate-800 text-xs sm:text-sm text-slate-500 leading-relaxed';
+                }
+            });
+
+            if (isCorrect) {
+                appState.quizScore += 10;
+                playSoundEffect('correct');
+            } else {
+                playSoundEffect('wrong');
+            }
+
+            document.getElementById('quiz-score-display').textContent = `${appState.quizScore} / 50`;
+            document.getElementById('header-score-badge').textContent = `${appState.quizScore} / 50`;
+
+            const feedbackBox = document.getElementById('quiz-feedback-box');
+            feedbackBox.classList.remove('hidden');
+            feedbackBox.className = isCorrect
+                ? 'rounded-2xl p-4 mb-5 text-xs sm:text-sm leading-relaxed border bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
+                : 'rounded-2xl p-4 mb-5 text-xs sm:text-sm leading-relaxed border bg-rose-500/15 border-rose-400/40 text-rose-200';
+            feedbackBox.innerHTML = `
+                <div class="font-black mb-1">${isCorrect ? '✅ إجابة صحيحة (+10 نقاط)' : '❌ إجابة غير دقيقة'}</div>
+                <div>${currentQ.explanation}</div>
+            `;
+
+            document.getElementById('btn-next-question').classList.remove('hidden');
+        }
+
+        function nextQuizQuestion() {
+            appState.quizIndex++;
+            playSoundEffect('select');
+            renderQuizQuestion();
+        }
+
+        function restartQuiz() {
+            appState.quizIndex = 0;
+            appState.quizScore = 0;
+            document.getElementById('quiz-score-display').textContent = '0 / 50';
+            document.getElementById('header-score-badge').textContent = '0 / 50';
+            playSoundEffect('select');
+            renderQuizQuestion();
+        }
+
+        // =========================================================================
+        // 7. تهيئة التطبيق عند اكتمال تحميل الصفحة
+        // =========================================================================
+        window.onload = function () {
+            renderGroupFilters();
+            renderMaterialsList();
+            initThreeLab();
+            syncLabUIAnd3D();
+        };
+    </script>
+</body>
+</html>
